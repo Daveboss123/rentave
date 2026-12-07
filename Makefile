@@ -7,7 +7,7 @@ FORK_PORT ?= 8555
 .PHONY: install build test test-fork check anvil fork dev
 
 install:
-	git submodule update --init
+	git submodule update --init --recursive
 	pnpm install --frozen-lockfile
 
 build:

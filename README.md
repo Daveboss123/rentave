@@ -9,7 +9,7 @@ Built for Aevum Builder Challenge #1. **Test tokens only. Not audited.** No real
 Use Node 22+, pnpm (pinned in `package.json`), GNU Make and Foundry. On Windows use WSL or a Git Bash setup that has GNU Make. From a fresh clone:
 
 ```sh
-git submodule update --init
+git submodule update --init --recursive
 pnpm install --frozen-lockfile
 make check
 ```
