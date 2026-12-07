@@ -13,7 +13,7 @@ Deadline: **Friday, 11 December 2026 at 08:00 UTC (09:00 Lagos)**. The product s
 - [ ] **6 — P1 (only after P0 is live and green):** quick wallet, autopay, evidence uploads, payout change, rent record, draft assistant, optional email. P2 only if time remains.
 - [ ] **7 — Submission:** documentation, evidence, demo script, accessibility/mobile and public-readiness checks.
 
-## Status — Phase 1 gate passed; awaiting faucet funding
+## Status — Phase 2 deployment live; lifecycle gate pending
 
 - **Done:** read the supplied specification in full and moved it unchanged to `docs/SPEC.md`. Read both official challenge pages; the DoraHacks submission needs a video in addition to the separate finalist presentation. The public RPC returned chain ID `44005` and non-empty bytecode at the supplied tUSD8 address.
 - **Done:** scaffolded a new Git repository without upstream history. Starter revision `e87bcff10fbaffcc920df658b2fdf79b4586b277`; preserved the MIT notice and exact Solidity submodule pins (`forge-std` v1.9.6, OpenZeppelin Contracts v5.1.0). Added build/CI, the non-live web scaffold, and the starter Shanghai/log helpers. Phase 1 replaced the reference checkout with `LeaseVault` and the OpenZeppelin forwarder; the mock stablecoin is test-only.
@@ -23,8 +23,9 @@ Deadline: **Friday, 11 December 2026 at 08:00 UTC (09:00 Lagos)**. The product s
 - **Scaffold commit:** `eeb0c15` (`chore: scaffold Rent Vault from the credited Aevum starter kit`). Everything in it is local; no remote or deployment was created.
 - **Phase 1 gate (7 Dec):** `forge fmt --check`, forced `forge build --deny warnings --sizes`, and the full `make check` passed. The vault runtime is 16,254 bytes and the forwarder runtime is 3,862 bytes. All four creation/runtime artifacts passed the Shanghai scan; the shared ABIs match the build. 48 local tests passed, including three invariant properties with 8,192 handler calls each and zero handler reverts. Six real tUSD8 fork tests passed, including the end-to-end lifecycle, permit, authorization cancellation and separation of the `440050` fork domain. The web scaffold also passed type checking and production build.
 - **Deployment preflight:** the legacy deployment script simulated successfully against chain `44005`, estimating `0.005870501 tQDAY` for the two deployments at 1 gwei. No transactions were broadcast and no contracts are live. Tested code and tests: `57f3c37`.
-- **Blocked on David:** fund the Aevum Testnet wallets below and reply with the faucet transaction hashes or confirm both are funded. Do not share credentials. Phase 4 will separately need an approved Anvil runtime if Windows Application Control still blocks it.
-- **Next after funding:** verify test balances, deploy with the encrypted deployer keystore and `--legacy`, then record both addresses, deployment transactions, block and exact commit before the Phase 2 evidence run.
+- **Phase 2 so far:** David confirmed funding. RPC verified 2.5 tQDAY and 0.70 tUSD8 in the deployer and 2.3 tQDAY in the relayer before deployment. Both contracts are live and their legacy receipts, bytecode sizes, vault token and trusted forwarder were checked. See [`ONCHAIN-EVIDENCE.md`](ONCHAIN-EVIDENCE.md) and [`deployments/aevum.json`](deployments/aevum.json) for exact source, addresses, block and transaction hashes.
+- **Next:** finish and run the live lease lifecycle, record successful receipts and expected refusals, then run the Phase 2 gate. Do not redeploy or begin Phase 3 while this gate is open.
+- **Blocked on David:** nothing for Phase 2. Phase 4 will separately need an approved Anvil runtime if Windows Application Control still blocks it.
 
 ## Phase 2 funding handoff
 

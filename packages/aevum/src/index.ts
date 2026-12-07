@@ -6,3 +6,4 @@ export * from "./logs";
 export * from "./anvil";
 export * from "./lease-abis";
 export * from "./lease-signatures";
+export * from "./deployment";

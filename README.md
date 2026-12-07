@@ -18,7 +18,7 @@ make check
 
 The contract gate exercises the full lease lifecycle with the real tUSD8 on a Forge fork. `make build` also checks that the exported ABIs in `packages/aevum/src/lease-abis.ts` match the compiled vault and forwarder. After changing their ABI, run `forge build` in `contracts/`, then `node tools/export-abis.mjs` at the repo root.
 
-The [product specification](docs/SPEC.md) and [build log](PROGRESS.md) describe the current scope and status. Live deployment and transaction records will be published in [On-chain evidence](ONCHAIN-EVIDENCE.md).
+The [product specification](docs/SPEC.md) and [build log](PROGRESS.md) describe the current scope and status. The contracts are live on Aevum Testnet (chain 44005); the web app is not deployed yet. Find both contract addresses, the vault's deploy block and the exact deployed commit in [On-chain evidence](ONCHAIN-EVIDENCE.md) and [`deployments/aevum.json`](deployments/aevum.json).
 
 ## Credits
 

@@ -1,0 +1,21 @@
+{
+  "chainId": 44005,
+  "network": "Aevum Testnet",
+  "evmVersion": "shanghai",
+  "sourceCommit": "d7699f80e5a278f2432a09f82a9545e832c27c9b",
+  "deployer": "0x634aA76dc0bd985982dFd0F906CA01298490D847",
+  "token": "0x456569838f1d43009A91ebA4263147Afd7233483",
+  "deployBlock": 5105127,
+  "vault": {
+    "address": "0x7b0C33cE4F4CF6755aB8C28c64Fc0008a58eE8c4",
+    "transactionHash": "0xfad656133f7c844efd93c55a6a4f42c01bae1d28f10cce66a6fadd16640ae1c9",
+    "block": 5105127,
+    "runtimeBytes": 16254
+  },
+  "forwarder": {
+    "address": "0x229c2E508Ff1C60f10e817ceb48083dC4DC17d4f",
+    "transactionHash": "0x5cee1d233cbc8ee47a9b66a7056c54510363a8d0b754f5f2d15ca1117094f356",
+    "block": 5105126,
+    "runtimeBytes": 3862
+  }
+}
