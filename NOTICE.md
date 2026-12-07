@@ -11,6 +11,7 @@ Reused material is marked at the source: chain/token config, typed data, chunked
 | [Next.js](https://github.com/vercel/next.js) | MIT | Web workspace |
 | [React and React DOM](https://github.com/facebook/react) | MIT | Web workspace |
 | [viem](https://github.com/wevm/viem) | MIT | Shared chain helpers |
+| [tsx](https://github.com/privatenumber/tsx) | MIT | Local evidence runner |
 | [TypeScript](https://github.com/microsoft/TypeScript) | Apache-2.0 | Type checking |
 | [DefinitelyTyped type definitions](https://github.com/DefinitelyTyped/DefinitelyTyped) | MIT | Node and React development types |
 

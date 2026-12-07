@@ -1,4 +1,5 @@
 # Workspace layout based on Aevum Starter Kit, PQA Labs (MIT).
 packages:
   - packages/*
+  - scripts
   - web

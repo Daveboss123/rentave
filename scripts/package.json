@@ -1,0 +1,19 @@
+{
+  "name": "@rent-vault/scripts",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "evidence": "tsx evidence-run.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@aevum-kit/aevum": "workspace:*",
+    "viem": "2.57.12"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "tsx": "4.23.15",
+    "typescript": "5.9.3"
+  }
+}

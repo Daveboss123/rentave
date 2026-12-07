@@ -7,7 +7,8 @@
   "scripts": {
     "dev": "pnpm --filter web dev",
     "build": "pnpm --filter web build",
-    "typecheck": "pnpm --filter web typecheck",
+    "typecheck": "pnpm -r typecheck",
+    "evidence": "pnpm --filter @rent-vault/scripts run evidence",
     "check:shanghai": "node tools/check-shanghai.mjs contracts/out"
   },
   "pnpm": {
