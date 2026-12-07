@@ -6,14 +6,14 @@ Deadline: **Friday, 11 December 2026 at 08:00 UTC (09:00 Lagos)**. The product s
 
 - [x] **0 — Setup:** clone and credit the starter kit, pin the toolchain and dependencies, set up CI and run `make check` from a clean checkout.
 - [x] **1 — Contracts:** P0 lifecycle, forwarder deployment script, unit/fuzz/invariant and live-token fork tests, Shanghai scan, warning-free build.
-- [ ] **2 — Aevum deployment:** fund test wallets, deploy, publish addresses/block and run a real lifecycle and record evidence.
+- [x] **2 — Aevum deployment:** fund test wallets, deploy, publish addresses/block and run a real lifecycle and record evidence.
 - [ ] **3 — Backend:** guarded relay, wallet sign-in, canonical documents, event sync, keeper and local/production storage; pass API gates.
 - [ ] **4 — Frontend:** P0 screens, gasless actions and receipts; typecheck, build and pass a local-fork browser lifecycle.
 - [ ] **5 — Demo and evidence:** live guided scenario, recorded verified run and evidence links; verify on a fresh client.
 - [ ] **6 — P1 (only after P0 is live and green):** quick wallet, autopay, evidence uploads, payout change, rent record, draft assistant, optional email. P2 only if time remains.
 - [ ] **7 — Submission:** documentation, evidence, demo script, accessibility/mobile and public-readiness checks.
 
-## Status — Phase 2 deployment live; lifecycle gate pending
+## Status — Phase 2 gate passed
 
 - **Done:** read the supplied specification in full and moved it unchanged to `docs/SPEC.md`. Read both official challenge pages; the DoraHacks submission needs a video in addition to the separate finalist presentation. The public RPC returned chain ID `44005` and non-empty bytecode at the supplied tUSD8 address.
 - **Done:** scaffolded a new Git repository without upstream history. Starter revision `e87bcff10fbaffcc920df658b2fdf79b4586b277`; preserved the MIT notice and exact Solidity submodule pins (`forge-std` v1.9.6, OpenZeppelin Contracts v5.1.0). Added build/CI, the non-live web scaffold, and the starter Shanghai/log helpers. Phase 1 replaced the reference checkout with `LeaseVault` and the OpenZeppelin forwarder; the mock stablecoin is test-only.
@@ -24,8 +24,8 @@ Deadline: **Friday, 11 December 2026 at 08:00 UTC (09:00 Lagos)**. The product s
 - **Phase 1 gate (7 Dec):** `forge fmt --check`, forced `forge build --deny warnings --sizes`, and the full `make check` passed. The vault runtime is 16,254 bytes and the forwarder runtime is 3,862 bytes. All four creation/runtime artifacts passed the Shanghai scan; the shared ABIs match the build. 48 local tests passed, including three invariant properties with 8,192 handler calls each and zero handler reverts. Six real tUSD8 fork tests passed, including the end-to-end lifecycle, permit, authorization cancellation and separation of the `440050` fork domain. The web scaffold also passed type checking and production build.
 - **Deployment preflight:** the legacy deployment script simulated successfully against chain `44005`, estimating `0.005870501 tQDAY` for the two deployments at 1 gwei. No transactions were broadcast and no contracts are live. Tested code and tests: `57f3c37`.
 - **Phase 2 so far:** David confirmed funding. RPC verified 2.5 tQDAY and 0.70 tUSD8 in the deployer and 2.3 tQDAY in the relayer before deployment. Both contracts are live and their legacy receipts, bytecode sizes, vault token and trusted forwarder were checked. See [`ONCHAIN-EVIDENCE.md`](ONCHAIN-EVIDENCE.md) and [`deployments/aevum.json`](deployments/aevum.json) for exact source, addresses, block and transaction hashes.
-- **Lifecycle checkpoint:** sample lease `1` was funded once and accepted, and the first two rents were paid. Four legacy receipts and five refusal responses were saved before the first runner timed out waiting for the grace deadline. Independent RPC reads verified the receipts and confirmed both grace and scheduled lease end have now passed. `--resume` continues that same lease from checked receipts; it does not fund a replacement.
-- **Next:** finish and run the live lease lifecycle, record successful receipts and expected refusals, then run the Phase 2 gate. Do not redeploy or begin Phase 3 while this gate is open.
+- **Phase 2 gate (7 Dec):** sample lease `1` completed on live Aevum and closed at block `5109870`. The same lease resumed from four confirmed receipts after the first wait timed out; no funding or rent was repeated. Independent RPC verification checked 11 successful legacy receipts, exact deductions and refunds, zero final reserve and contested balance, and zero tQDAY in both party wallets. The run recorded eight checked refusals without broadcasting failing transactions. See [`deployments/aevum-evidence.json`](deployments/aevum-evidence.json) and [`ONCHAIN-EVIDENCE.md`](ONCHAIN-EVIDENCE.md). `make check` passed again: 48 local + 6 real-token fork tests, Shanghai/ABI checks, type checks, and the production build.
+- **Next:** implement Phase 3's guarded backend using the existing deployment and local development storage. No cloud account is needed to develop it.
 - **Blocked on David:** nothing for Phase 2. Phase 4 will separately need an approved Anvil runtime if Windows Application Control still blocks it.
 
 ## Phase 2 funding handoff

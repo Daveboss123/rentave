@@ -17,6 +17,41 @@ Independently checked both receipts, runtime code, and the vault's immutable tok
 
 ## Live lease lifecycle
 
-No lifecycle run has been recorded yet. The deployment receipts above are live; the earlier fork tests are not live settlement evidence.
+**Sample lease 1** on Aevum Testnet · evidence runner commit `516d7908ec8beda18e5b032d8ed4d74ce44f2989`.
+
+Continued the same lease from confirmed receipts at 2026-12-07T12:06:06.164Z (`0c9b869dc99789bca6ee6c6df605061d53b336fe`). No funding or rent transaction was repeated.
+
+Three two-minute rent periods. The tenant and landlord both had zero tQDAY before and after the run. The first transfer funded the tenant with 0.50 tUSD8; the relayer submitted every lease action as a successful legacy transaction.
+
+| Action | Block | Transaction |
+| --- | ---: | --- |
+| Fund sample tenant (0.50 tUSD8) | 5106434 | [Receipt](https://explorer-test.qday.info/tx/0x240ebf69d762fa87f3d67b471bf6391b54a786e6016df33f8eced48d1cca1a49) |
+| Create invite lease | 5106443 | [Receipt](https://explorer-test.qday.info/tx/0x5e8a5513c69fb0f3398c85d36b800b36e34419ca3b8598607a5a11b9821ef59a) |
+| Accept, fund reserve, pay first rent | 5106450 | [Receipt](https://explorer-test.qday.info/tx/0x34f44785d37b01d913f57929a118d793d577c85f2b1684735742814b1e9c71fb) |
+| Pay second rent | 5106455 | [Receipt](https://explorer-test.qday.info/tx/0xfabde8782b04b3e9bbda5bb0f001dafb9c73afb7a05b597478ad12af815e986f) |
+| Cover missed rent from reserve | 5109828 | [Receipt](https://explorer-test.qday.info/tx/0x73dc2f99b56361fed1b051c71cbdacad3f9c79bf6c12e0ec4baf386f1be9ef17) |
+| Restore the reserve | 5109834 | [Receipt](https://explorer-test.qday.info/tx/0x53d5c03cc29338ebb5f98eaf0b156926d5cbf4306ea605d3808a621a18f13168) |
+| Start move-out | 5109841 | [Receipt](https://explorer-test.qday.info/tx/0x6e596b3ff0f883b9c58b63dccd320bf4994122cd46baee19d7837ae7e13a61c2) |
+| Propose itemized deductions | 5109848 | [Receipt](https://explorer-test.qday.info/tx/0xf6b26d592e9dcc9bb848fce626dba985a005c7ece85f60fec641162707c3339a) |
+| Counter; release the uncontested reserve | 5109855 | [Receipt](https://explorer-test.qday.info/tx/0xfb54072294e5b0aa9562494722dbf9b7fde8f58ad9c2431b91f40e9e5965dbcc) |
+| Propose a split of the disputed amount | 5109863 | [Receipt](https://explorer-test.qday.info/tx/0x3522eea1148462524f072d53fa1f53cdc0939bb1b996f7f3310eabe9883c5afd) |
+| Confirm split and close lease | 5109870 | [Receipt](https://explorer-test.qday.info/tx/0xb785d58adf3a106905528f0b75d57673434b2d2778a5ebc30c06f3520e24be34) |
+
+The landlord received 0.30 tUSD8 in rent (including one reserve claim) and 0.05 tUSD8 in deductions. The tenant kept 0.15 tUSD8 after the settlement. The lease is **Closed** with zero reserve and zero contested funds.
+
+### Refusals on live state
+
+Each refusal was simulated against the live vault at the recorded block. The runner checked the revert and did not broadcast known-failing transactions.
+
+| Attempt | Refusal | Block |
+| --- | --- | ---: |
+| Claim before grace ends | `TooEarly` | 5106457 |
+| Tenant tries to claim rent | `NotLandlord` | 5106458 |
+| Claim a paid period | `PeriodAlreadySettled` | 5106458 |
+| Replay signed rent payment | `PeriodAlreadySettled` | 5106459 |
+| Landlord tries to change payout alone | `No payout-change entry point` | 5106460 |
+| Claim the same missed period again | `PeriodAlreadySettled` | 5109828 |
+| Finalize before the tenant can respond | `WindowNotElapsed` | 5109848 |
+| Finalize before the dispute timeout | `WindowNotElapsed` | 5109855 |
 
 <!-- aevum-lifecycle:end -->
