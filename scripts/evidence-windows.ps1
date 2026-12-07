@@ -2,16 +2,19 @@
 param(
     [string] $Cast = 'cast',
     [string] $Pnpm = 'pnpm',
-    [switch] $Live
+    [switch] $Live,
+    [switch] $Resume
 )
 
 $ErrorActionPreference = 'Stop'
-if (!$Live) { throw 'Use -Live only for the authorized Aevum Testnet evidence run.' }
+if ([bool]$Live -eq [bool]$Resume) { throw 'Choose -Live for a new test run or -Resume for an existing one.' }
 $repo = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 if (!(Test-Path -LiteralPath (Join-Path $repo 'deployments\aevum.json'))) { throw 'No verified deployment manifest.' }
-foreach ($path in @('deployments\.aevum-evidence-in-progress.json', 'deployments\aevum-evidence.json')) {
-    if (Test-Path -LiteralPath (Join-Path $repo $path)) { throw 'Inspect the existing evidence run before doing anything else.' }
+$hasJournal = Test-Path -LiteralPath (Join-Path $repo 'deployments\.aevum-evidence-in-progress.json')
+if ((Test-Path -LiteralPath (Join-Path $repo 'deployments\aevum-evidence.json')) -or $hasJournal -ne [bool]$Resume) {
+    throw 'The evidence files do not match the requested mode. Inspect the journal first.'
 }
+$mode = if ($Resume) { '--resume' } else { '--live' }
 
 $keystores = Join-Path $HOME '.foundry\keystores'
 $protectedDir = Join-Path $HOME '.foundry\rent-vault-local'
@@ -58,7 +61,7 @@ try {
         $name = $names[$role]
         $key = Join-Path $keystores $name
         $protected = Join-Path $protectedDir "$name.password.dpapi"
-        if ($role -eq 'landlord' -or $role -eq 'tenant') { Initialize-EvidenceWallet $name $key $protected }
+        if ($Live -and ($role -eq 'landlord' -or $role -eq 'tenant')) { Initialize-EvidenceWallet $name $key $protected }
         if (!(Test-Path -LiteralPath $key) -or !(Test-Path -LiteralPath $protected)) { throw "Missing encrypted local wallet $name." }
         $passwordFile = Join-Path $sessionDir "$role.password"
         $secure = ConvertTo-SecureString -String (Get-Content -LiteralPath $protected -Raw)
@@ -74,7 +77,7 @@ try {
     [IO.File]::WriteAllText($config, (ConvertTo-Json -InputObject @{ cast = $Cast; wallets = $wallets } -Depth 5))
     $env:RENT_VAULT_EVIDENCE_CONFIG = $config
     Push-Location $repo
-    try { & $Pnpm --filter '@rent-vault/scripts' run evidence --live } finally { Pop-Location }
+    try { & $Pnpm --filter '@rent-vault/scripts' run evidence $mode } finally { Pop-Location }
     if ($LASTEXITCODE -ne 0) { throw 'The live run stopped. Check its journal and receipts before retrying.' }
 } finally {
     $env:RENT_VAULT_EVIDENCE_CONFIG = $oldConfig

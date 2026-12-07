@@ -14,7 +14,7 @@ import {
 export const { vault, forwarder, token } = aevumDeployment;
 export const chain = aevumTestnet;
 export const rpc = chain.rpcUrls.default.http[0];
-export const client = createPublicClient({ chain, transport: http(rpc, { timeout: 20_000 }) });
+export const client = createPublicClient({ chain, cacheTime: 0, transport: http(rpc, { timeout: 20_000 }) });
 const broadcaster = createWalletClient({ chain, transport: http(rpc, { retryCount: 0, timeout: 20_000 }) });
 const root = fileURLToPath(new URL("../", import.meta.url));
 export const journalPath = new URL("../deployments/.aevum-evidence-in-progress.json", import.meta.url);
@@ -47,6 +47,8 @@ export type Journal = {
   deploymentCommit: string;
   scriptCommit: string;
   startedAt: string;
+  resumes?: { commit: string; at: string }[];
+  vaultBaselineBaseUnits?: string;
   wallets: Record<Role, Address>;
   leaseId: string | null;
   transactions: Tx[];
@@ -96,15 +98,19 @@ export async function verifyDeployment() {
     && getAddress(verifyingContract) === forwarder.address, "Forwarder domain differs from the verified deployment.");
 }
 
+function committedSource() {
+  ensure(runLocal("git", ["status", "--porcelain"], "checking the source checkout") === "", "Commit the evidence source before broadcasting.");
+  return runLocal("git", ["rev-parse", "HEAD"], "recording the source commit");
+}
+
 export function createJournal(config: Config): Journal {
   ensure(!existsSync(journalPath) && !existsSync(evidencePath), "An evidence run already exists; inspect its transaction hashes before retrying.");
   const markdown = readFileSync(markdownPath, "utf8");
   ensure(markdown.includes(startMarker) && markdown.includes(endMarker), "Missing lifecycle markers in ONCHAIN-EVIDENCE.md.");
-  ensure(runLocal("git", ["status", "--porcelain"], "checking the source checkout") === "", "Commit the evidence source before broadcasting.");
   const journal: Journal = {
     chainId: chain.id, vault: vault.address, forwarder: forwarder.address,
     deploymentCommit: aevumDeployment.sourceCommit,
-    scriptCommit: runLocal("git", ["rev-parse", "HEAD"], "recording the source commit"),
+    scriptCommit: committedSource(),
     startedAt: new Date().toISOString(),
     wallets: { deployer: config.wallets.deployer.address, relayer: config.wallets.relayer.address,
       landlord: config.wallets.landlord.address, tenant: config.wallets.tenant.address },
@@ -112,6 +118,39 @@ export function createJournal(config: Config): Journal {
   };
   writeFileSync(journalPath, JSON.stringify(journal, null, 2) + "\n", { flag: "wx" });
   return journal;
+}
+
+export async function resumeJournal(config: Config) {
+  ensure(existsSync(journalPath) && !existsSync(evidencePath), "Only an unfinished evidence journal can be resumed.");
+  const commit = committedSource();
+  const journal = JSON.parse(readFileSync(journalPath, "utf8")) as Journal;
+  ensure(journal.chainId === chain.id && journal.deploymentCommit === aevumDeployment.sourceCommit
+    && getAddress(journal.vault) === vault.address && getAddress(journal.forwarder) === forwarder.address,
+  "The journal belongs to a different deployment.");
+  for (const role of roles) {
+    ensure(journal.wallets[role] === config.wallets[role].address, `The evidence ${role} account does not match the journal.`);
+  }
+  ensure(new Set(journal.transactions.map(({ hash }) => hash)).size === journal.transactions.length, "The journal repeats a transaction hash.");
+  ensure(new Set(journal.refusals.map(({ attempt }) => attempt)).size === journal.refusals.length, "The journal repeats a refusal.");
+  const receipts: TransactionReceipt[] = [];
+  for (const [i, entry] of journal.transactions.entries()) {
+    const actual = await client.getTransactionReceipt({ hash: entry.hash }).catch(() => undefined);
+    // A signed hash with no receipt is an uncertain write, not permission to retry it.
+    ensure(actual, `No confirmed receipt for ${entry.hash}; resolve the pending write before resuming.`);
+    const fee = String(actual.gasUsed * actual.effectiveGasPrice);
+    ensure(actual.transactionHash === entry.hash && actual.status === "success" && actual.type === "legacy"
+      && getAddress(actual.from) === config.wallets[i === 0 ? "deployer" : "relayer"].address
+      && getAddress(actual.from) === getAddress(entry.sender), `Unexpected receipt for ${entry.step}.`);
+    if (entry.block !== null) {
+      ensure(entry.block === String(actual.blockNumber) && entry.feeWei === fee
+        && entry.gasUsed === String(actual.gasUsed), `Recorded receipt differs for ${entry.step}.`);
+    }
+    entry.block = String(actual.blockNumber);
+    entry.gasUsed = String(actual.gasUsed);
+    entry.feeWei = fee;
+    receipts.push(actual);
+  }
+  return { journal, receipts, commit };
 }
 
 export function saveJournal(journal: Journal) {
@@ -132,7 +171,7 @@ export async function signDigest(config: Config, role: "landlord" | "tenant", ha
 }
 
 export function transactionSender(config: Config, journal: Journal) {
-  let maxFeeCommitted = 0n;
+  let maxFeeCommitted = journal.transactions.reduce((total, tx) => total + BigInt(tx.feeWei ?? "0"), 0n);
   return async (step: string, role: "deployer" | "relayer", to: Address, data: Hex): Promise<TransactionReceipt> => {
     const wallet = config.wallets[role];
     ensure(role === "deployer" ? to === token && journal.transactions.length === 0
@@ -185,11 +224,17 @@ export function transactionSender(config: Config, journal: Journal) {
 }
 
 /** A real-chain eth_call, never a knowingly reverting broadcast. */
-export async function recordRefusal(journal: Journal, attempt: string, from: Address, data: Hex, expected: string) {
-  const block = await client.getBlock({ blockTag: "latest" });
+export async function recordRefusal(journal: Journal, attempt: string, from: Address, data: Hex, expected: string, atBlock?: bigint) {
+  const existing = journal.refusals.find((item) => item.attempt === attempt);
+  if (existing) {
+    ensure(existing.reason === expected && existing.method === "eth_call" && /^\d+$/.test(existing.block),
+      `Recorded refusal does not match ${attempt}.`);
+    return;
+  }
+  const block = atBlock ?? await client.getBlockNumber({ cacheTime: 0 });
   const response = await fetch(rpc, {
     method: "POST", headers: { "content-type": "application/json" }, signal: AbortSignal.timeout(20_000),
-    body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "eth_call", params: [{ from, to: vault.address, data }, toHex(block.number)] }),
+    body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "eth_call", params: [{ from, to: vault.address, data }, toHex(block)] }),
   });
   ensure(response.ok, `RPC did not run the refusal check: ${attempt}.`);
   const failure = (await response.json() as { error?: { message?: string; data?: Hex } }).error;
@@ -198,7 +243,7 @@ export async function recordRefusal(journal: Journal, attempt: string, from: Add
   const reason = revertData && revertData !== "0x"
     ? decodeErrorResult({ abi: leaseVaultAbi, data: revertData }).errorName : "No payout-change entry point";
   ensure(reason === expected, `Unexpected refusal for ${attempt}: ${reason}.`);
-  journal.refusals.push({ attempt, reason, method: "eth_call", block: String(block.number) });
+  journal.refusals.push({ attempt, reason, method: "eth_call", block: String(block) });
   saveJournal(journal);
   console.log(`${attempt} refused · ${reason}`);
 }
