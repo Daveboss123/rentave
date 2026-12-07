@@ -16,6 +16,8 @@ make check
 
 `make check` builds the contracts, runs the Shanghai opcode scan, runs local and public-RPC fork tests, then checks and builds the web workspace. No wallets or funds are needed for the gate. Start an Aevum fork with `make fork` (chain `440050`); it does not broadcast to Aevum.
 
+The contract gate exercises the full lease lifecycle with the real tUSD8 on a Forge fork. `make build` also checks that the exported ABIs in `packages/aevum/src/lease-abis.ts` match the compiled vault and forwarder. After changing their ABI, run `forge build` in `contracts/`, then `node tools/export-abis.mjs` at the repo root.
+
 The [product specification](docs/SPEC.md) and [build log](PROGRESS.md) describe the current scope and status. Live deployment and transaction records will be published in [On-chain evidence](ONCHAIN-EVIDENCE.md).
 
 ## Credits

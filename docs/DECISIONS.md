@@ -13,3 +13,5 @@
 - **Timeout rounding:** split any odd base unit to the tenant — the landlord receives `contested / 2`, and no dust stays in custody.
 - **Lease views:** dashboard tenant indexing happens on acceptance only; unscheduled dates are zero and active `nextDue` returns a separate found flag — declined or unwanted invites do not fill a tenant's dashboard.
 - **Immutable P0:** no dormant autopay or payout-change permissions — P1 contract features will need a separately versioned deployment for new leases, not an upgrade or a migration of existing reserves.
+- **Real tUSD8 fork:** confirmed six decimals, `tUSD8` version `2` on chain `44005`, signed `receiveWithAuthorization`, `permit` with nonce replay protection, and `cancelAuthorization(address,bytes32,uint8,bytes32,bytes32)` — cancellation makes the nonce unusable, and a fresh salt allows re-signing.
+- **Forwarded reverts:** a valid forward request can still fail vault rules; OpenZeppelin returns `FailedCall` for those reverts — relay preflight must also simulate the vault with the verified logical caller to show precise error text.

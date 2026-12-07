@@ -13,6 +13,7 @@ install:
 build:
 	cd contracts && forge build --deny warnings
 	node tools/check-shanghai.mjs contracts/out
+	node tools/export-abis.mjs --check
 
 test:
 	cd contracts && forge test --no-match-path 'test/fork/*' -vv
