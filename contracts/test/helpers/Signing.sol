@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-// From Aevum Starter Kit, PQA Labs (MIT). Phase 0 reference only.
+// EIP-3009 test signing helper from Aevum Starter Kit, PQA Labs (MIT).
 pragma solidity ^0.8.24;
 
 import {Vm} from "forge-std/Vm.sol";

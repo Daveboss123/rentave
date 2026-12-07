@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-// From Aevum Starter Kit, PQA Labs (MIT). Local tests only.
+// From Aevum Starter Kit, PQA Labs (MIT). Never deployed by Rent Vault.
 pragma solidity ^0.8.24;
 
 import {ERC20} from "@openzeppelin/contracts/token/ERC20/ERC20.sol";

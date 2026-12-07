@@ -4,7 +4,7 @@ SHELL := /bin/bash
 AEVUM_RPC ?= https://rpc-test.qday.info
 FORK_PORT ?= 8555
 
-.PHONY: install build test test-fork check anvil fork dev
+.PHONY: install build test test-fork check anvil fork deploy-aevum dev
 
 install:
 	git submodule update --init --recursive
@@ -29,6 +29,11 @@ anvil:
 
 fork:
 	anvil --fork-url "$(AEVUM_RPC)" --hardfork shanghai --chain-id 440050 --port $(FORK_PORT)
+
+deploy-aevum:
+	@test -n "$(ACCOUNT)" || { echo 'Set ACCOUNT to a Foundry encrypted keystore name.'; exit 1; }
+	@test "$$(cast chain-id --rpc-url "$(AEVUM_RPC)")" = 44005 || { echo 'Aevum Testnet chain ID 44005 required.'; exit 1; }
+	cd contracts && forge script script/Deploy.s.sol:Deploy --rpc-url "$(AEVUM_RPC)" --legacy --broadcast --account "$(ACCOUNT)"
 
 dev:
 	pnpm dev
