@@ -17,8 +17,10 @@ Deadline: **Friday, 11 December 2026 at 08:00 UTC (09:00 Lagos)**. The product s
 
 - **Done:** read the supplied specification in full and moved it unchanged to `docs/SPEC.md`. Read both official challenge pages; the DoraHacks submission needs a video in addition to the separate finalist presentation. The public RPC returned chain ID `44005` and non-empty bytecode at the supplied tUSD8 address.
 - **Done:** scaffolded a new Git repository without upstream history. Starter revision `e87bcff10fbaffcc920df658b2fdf79b4586b277`; preserved the MIT notice and exact Solidity submodule pins (`forge-std` v1.9.6, OpenZeppelin Contracts v5.1.0). Added build/CI, the non-live web scaffold, and the starter Shanghai/log helpers. The Phase 0 reference contract and tests are not the product and will be replaced before deployment.
-- **Tools:** Node 24.20.0, Git, GNU Make 4.4.1, pnpm 10.8.1 and Solidity 0.8.24 are verified. On this machine the tools are staged under `%LOCALAPPDATA%\Temp\opencode\rent-vault-tools`. The official Windows Foundry v1.5.1 download is pending. Tool and npm download timeouts have delayed the gate.
+- **Tools:** Node 24.20.0, Git, GNU Make 4.4.1, pnpm 10.8.1 and Solidity 0.8.24 are verified. On this machine the tools are staged under `%LOCALAPPDATA%\Temp\opencode\rent-vault-tools`. The official Windows Foundry v1.5.1 release archive transfer ended early; switched to the official per-tool Windows packages with registry integrity verification and resumable transfers. Tool and npm download interruptions have delayed the gate.
 - **Setup checks so far:** the workspace passes an offline frozen-lockfile check (lock only). Native Solidity 0.8.24 compiled the five scaffold sources without warnings, and the Shanghai scanner passed all four creation/runtime blobs. The scanner also allowed `PUSH` data and rejected a real `MCOPY` in synthetic checks. These are preflight results, not a substitute for the full `make check` gate.
+- **Clean-checkout gate:** confirmed the project clones cleanly at `eeb0c15` and both pinned direct submodules check out. `make check` stops at `forge: command not found` while the Forge package is still being staged; no contract or fork test has been reported as passing yet.
+- **Starter baseline:** `pnpm install --frozen-lockfile` accepted the lockfile but the connection reset while fetching the last few archives. Retry with the already cached packages plus verified, resumable tarball downloads. The temporary download helper lives under `rent-vault-tools`, not in the repository; no dependency pins or CI checks were weakened.
 - **Scaffold commit:** `eeb0c15` (`chore: scaffold Rent Vault from the credited Aevum starter kit`). Everything in it is local; no remote or deployment was created.
 - **Next:** finish the pinned tool and workspace installs, then run `make check` in the starter baseline and a clean project clone. Start Phase 1 only once the setup gate passes.
 - **Blocked on David:** nothing yet. Do not fund accounts until the P0 contract gate is green. No live transactions or wallets have been created.
@@ -35,4 +37,10 @@ pnpm.cmd install --frozen-lockfile
 make.exe check
 ```
 
-The upstream baseline is the unmodified starter revision checked out in `%LOCALAPPDATA%\Temp\opencode\aevum-baseline-fd3a2aa8`. Run the same `pnpm install --frozen-lockfile` and `make check` there before the project's clean checkout.
+The upstream baseline is the unmodified starter revision checked out in `%LOCALAPPDATA%\Temp\opencode\aevum-baseline-fd3a2aa8`. Run the same `pnpm install --frozen-lockfile` and `make check` there before the clean project checkout in `%LOCALAPPDATA%\Temp\opencode\rent-vault-clean-eb824d4a` (scaffold commit `eeb0c15`). Both checkouts already have the exact direct Solidity submodule revisions.
+
+## Phase 1 plan (after the setup gate)
+
+1. Replace the starter example with `LeaseVault`, move the token mock under tests only, and add a guarded Shanghai/legacy deployment entry point for the pinned forwarder and real tUSD8.
+2. Test rent and reserve flows first (exact amount, nonce binding, forwarder, period and actor bounds), then move-out windows and contested-only custody. Run table-driven boundary, randomized action and invariant tests.
+3. On the real token fork, verify the domain, signed receive, permit and cancellation. Export the verified contract ABIs. Record the test results and remaining protocol limits before asking for wallet funding.
