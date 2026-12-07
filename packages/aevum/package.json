@@ -1,0 +1,14 @@
+{
+  "name": "@aevum-kit/aevum",
+  "version": "0.1.0",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "description": "Aevum Starter Kit (MIT, PQA Labs) chain config and helpers, adapted for Rent Vault.",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "peerDependencies": {
+    "viem": "^2.57.0"
+  }
+}
