@@ -5,3 +5,11 @@
 - **Submission sources (7 Dec 2026):** [QDay](https://qday.io/builder-challenge) and [DoraHacks](https://dorahacks.io/hackathon/qday/detail#starter-guide) agree on the Dec 11 08:00 UTC deadline, tUSD8 testnet flow, public repo, working deployment/demo and documentation; DoraHacks also marks the submission video as required, separate from the live finalist call on Dec 15 at 06:00 UTC.
 - **Verified source:** DoraHacks asks for verifiable source; publish the exact deployed commit and explorer-linked addresses and transactions instead of trying explorer verification, which the starter kit documents as unavailable.
 - **Faucet:** QDay's event page advertises a separate web faucet; the starter kit documents the participant Discord `/faucet` as once per account and address — confirm receipts/balances rather than assuming an amount or a second claim.
+- **Signing domains:** use `LeaseVault` and `LeaseVaultForwarder`, version `1`, for invite claims and forwarding — changing the app name must not invalidate signatures.
+- **Time boundaries:** allow rent one calendar period ahead; claim at or after due plus grace; allow responses and split confirmation through their deadline, then allow permissionless finalization after it — there is no second in which both outcomes are valid.
+- **Cure:** start the clock at the first outstanding reserve deficit and clear it only on full restoration — additional claims or partial top-ups cannot reset it.
+- **Deductions:** a positive proposal needs a nonzero item hash and is immutable; a counter conceding the full proposal closes immediately — there is no amount to contest.
+- **Move-out clock:** entering Ending begins the claim window; recording a default move-out checklist never restarts it — the natural-end path still requires landlord initiation as specified in §13.2.
+- **Timeout rounding:** split any odd base unit to the tenant — the landlord receives `contested / 2`, and no dust stays in custody.
+- **Lease views:** dashboard tenant indexing happens on acceptance only; unscheduled dates are zero and active `nextDue` returns a separate found flag — declined or unwanted invites do not fill a tenant's dashboard.
+- **Immutable P0:** no dormant autopay or payout-change permissions — P1 contract features will need a separately versioned deployment for new leases, not an upgrade or a migration of existing reserves.
