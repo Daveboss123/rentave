@@ -5,7 +5,7 @@ Deadline: **Friday, 11 December 2026 at 08:00 UTC (09:00 Lagos)**. The product s
 ## Phase checklist
 
 - [x] **0 — Setup:** clone and credit the starter kit, pin the toolchain and dependencies, set up CI and run `make check` from a clean checkout.
-- [ ] **1 — Contracts:** P0 lifecycle, forwarder deployment script, unit/fuzz/invariant and live-token fork tests, Shanghai scan, warning-free build.
+- [x] **1 — Contracts:** P0 lifecycle, forwarder deployment script, unit/fuzz/invariant and live-token fork tests, Shanghai scan, warning-free build.
 - [ ] **2 — Aevum deployment:** fund test wallets, deploy, publish addresses/block and run a real lifecycle and record evidence.
 - [ ] **3 — Backend:** guarded relay, wallet sign-in, canonical documents, event sync, keeper and local/production storage; pass API gates.
 - [ ] **4 — Frontend:** P0 screens, gasless actions and receipts; typecheck, build and pass a local-fork browser lifecycle.
@@ -13,16 +13,27 @@ Deadline: **Friday, 11 December 2026 at 08:00 UTC (09:00 Lagos)**. The product s
 - [ ] **6 — P1 (only after P0 is live and green):** quick wallet, autopay, evidence uploads, payout change, rent record, draft assistant, optional email. P2 only if time remains.
 - [ ] **7 — Submission:** documentation, evidence, demo script, accessibility/mobile and public-readiness checks.
 
-## Status — Phase 1 in progress
+## Status — Phase 1 gate passed; awaiting faucet funding
 
 - **Done:** read the supplied specification in full and moved it unchanged to `docs/SPEC.md`. Read both official challenge pages; the DoraHacks submission needs a video in addition to the separate finalist presentation. The public RPC returned chain ID `44005` and non-empty bytecode at the supplied tUSD8 address.
-- **Done:** scaffolded a new Git repository without upstream history. Starter revision `e87bcff10fbaffcc920df658b2fdf79b4586b277`; preserved the MIT notice and exact Solidity submodule pins (`forge-std` v1.9.6, OpenZeppelin Contracts v5.1.0). Added build/CI, the non-live web scaffold, and the starter Shanghai/log helpers. The Phase 0 reference contract and tests are not the product and will be replaced before deployment.
+- **Done:** scaffolded a new Git repository without upstream history. Starter revision `e87bcff10fbaffcc920df658b2fdf79b4586b277`; preserved the MIT notice and exact Solidity submodule pins (`forge-std` v1.9.6, OpenZeppelin Contracts v5.1.0). Added build/CI, the non-live web scaffold, and the starter Shanghai/log helpers. Phase 1 replaced the reference checkout with `LeaseVault` and the OpenZeppelin forwarder; the mock stablecoin is test-only.
 - **Tools:** Node 24.20.0, Git, GNU Make 4.4.1, pnpm 10.8.1, Solidity 0.8.24, Forge v1.5.1 and Cast v1.5.1 are verified. The resumed per-tool archives passed SHA-512 checks. The verified Anvil v1.5.1 executable is blocked by this host's Windows Application Control (`WinError 4551`); do not bypass the policy. The in-process Forge forks work without Anvil; Phase 4 will need an approved environment that can run it.
 - **Setup checks so far:** the workspace passes an offline frozen-lockfile check (lock only). Native Solidity 0.8.24 compiled the five scaffold sources without warnings, and the Shanghai scanner passed all four creation/runtime blobs. The scanner also allowed `PUSH` data and rejected a real `MCOPY` in synthetic checks. These are preflight results, not a substitute for the full `make check` gate.
 - **Phase 0 gate (7 Dec):** full `make check` passed on the untouched starter revision and clean project checkout `eeb0c15`. Both passed 11 local tests, 3 tUSD8 fork tests, 4 scanned bytecode blobs and workspace type checking; the clean project also passed `next build --webpack`. Stalled npm downloads were resumed and verified against the frozen lockfile before installation. No checks were skipped or weakened.
 - **Scaffold commit:** `eeb0c15` (`chore: scaffold Rent Vault from the credited Aevum starter kit`). Everything in it is local; no remote or deployment was created.
-- **Next:** implement and verify the P0 contracts and forwarder. Do not deploy or begin P1 until their applicable gates pass.
-- **Blocked on David now:** nothing yet. Phase 4 will need an approved Anvil runtime if Windows Application Control still blocks it. Do not fund accounts until the P0 contract gate is green. No live transactions or wallets have been created.
+- **Phase 1 gate (7 Dec):** `forge fmt --check`, forced `forge build --deny warnings --sizes`, and the full `make check` passed. The vault runtime is 16,254 bytes and the forwarder runtime is 3,862 bytes. All four creation/runtime artifacts passed the Shanghai scan; the shared ABIs match the build. 48 local tests passed, including three invariant properties with 8,192 handler calls each and zero handler reverts. Six real tUSD8 fork tests passed, including the end-to-end lifecycle, permit, authorization cancellation and separation of the `440050` fork domain. The web scaffold also passed type checking and production build.
+- **Deployment preflight:** the legacy deployment script simulated successfully against chain `44005`, estimating `0.005870501 tQDAY` for the two deployments at 1 gwei. No transactions were broadcast and no contracts are live. Tested code and tests: `57f3c37`.
+- **Blocked on David:** fund the Aevum Testnet wallets below and reply with the faucet transaction hashes or confirm both are funded. Do not share credentials. Phase 4 will separately need an approved Anvil runtime if Windows Application Control still blocks it.
+- **Next after funding:** verify test balances, deploy with the encrypted deployer keystore and `--legacy`, then record both addresses, deployment transactions, block and exact commit before the Phase 2 evidence run.
+
+## Phase 2 funding handoff
+
+| Test wallet | Public address |
+| --- | --- |
+| `rent-vault-deployer` | `0x634aA76dc0bd985982dFd0F906CA01298490D847` |
+| `rent-vault-relayer` | `0xc685bF80F000560b5f54eD7C06b7156D5Fa04fAb` |
+
+Use the [QDay Discord](https://discord.gg/bYPhjmrSfK) participant faucet for the deployer. If Discord only allows one claim, use the [official web faucet](https://faucet.qday.info/en) for the relayer's tQDAY. The relayer does not need tUSD8. Both keys were generated straight into encrypted Foundry keystores outside the repository. Their local unlock material is Windows-user protected under `%USERPROFILE%\.foundry\rent-vault-local`; it must not be moved into the repo or pasted into chat. No application wallet key has been written to `.env.local`.
 
 ## Resume the setup gate on this Windows machine
 
@@ -40,7 +51,7 @@ make.exe check
 
 The upstream baseline is the unmodified starter revision checked out in `%LOCALAPPDATA%\Temp\opencode\aevum-baseline-fd3a2aa8`. Run the same `pnpm install --frozen-lockfile` and `make check` there before the clean project checkout in `%LOCALAPPDATA%\Temp\opencode\rent-vault-clean-eb824d4a` (scaffold commit `eeb0c15`). Both checkouts already have the exact direct Solidity submodule revisions.
 
-## Phase 1 plan
+## Phase 1 implementation order
 
 1. Replace the starter example with `LeaseVault`, move the token mock under tests only, and add a guarded Shanghai/legacy deployment entry point for the pinned forwarder and real tUSD8.
 2. Test rent and reserve flows first (exact amount, nonce binding, forwarder, period and actor bounds), then move-out windows and contested-only custody. Run table-driven boundary, randomized action and invariant tests.
