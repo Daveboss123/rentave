@@ -736,6 +736,23 @@ select { appearance: none; background-image: none; }
 .event-head .event-meta { font-size: var(--text-xs); color: var(--ink-3); white-space: normal; text-align: right; }
 .event-card .ledger-row { padding: 8px 0; }
 
+/* Recorded demo: a numbered, replayable sequence. */
+.demo-steps { display: grid; margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--rule); }
+.demo-step {
+  display: grid;
+  grid-template-columns: 2.4rem minmax(0, 1fr);
+  gap: var(--space-3);
+  padding: var(--space-4) 0;
+  border-bottom: 1px solid var(--rule);
+  align-items: start;
+  animation: demo-in 180ms ease-out;
+}
+.demo-no { font-family: var(--mono); font-size: var(--text-xs); color: var(--ink-3); padding-top: 3px; }
+.demo-body { display: grid; gap: 4px; min-width: 0; }
+.demo-title-row { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-3); flex-wrap: wrap; }
+.demo-title { font-size: var(--text-sm); font-weight: var(--weight-semibold); }
+@keyframes demo-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+
 /* ------------------------------------------------------------------ */
 /* Timeline / ledger / events / tables                                */
 /* ------------------------------------------------------------------ */

@@ -4,7 +4,7 @@ export const metadata = { title: "Recorded demo" };
 
 export default function DemoPage() {
   return (
-    <div className="shell" style={{ paddingTop: 48 }}>
+    <div className="shell app-page">
       <DemoPlayer />
     </div>
   );
