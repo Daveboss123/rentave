@@ -116,6 +116,8 @@ export default function DocsPage() {
             </div>
             <ul className="docs-list">
               <li>The token is tUSD8 on Aevum Testnet. Test tokens only; no real money moves.</li>
+              <li>The reserve is a predefined buffer against a missed month, not insurance; it cannot guarantee every unpaid month is recovered.</li>
+              <li>A deduction hash proves the itemised list has not changed. It does not prove the damage happened, and the contract cannot verify a photograph.</li>
               <li>The contract has no admin key, no upgrade path and no pause switch. A bug cannot be patched in place.</li>
               <li>Tokens sent directly to the vault by mistake are not recoverable. There is deliberately no rescue function.</li>
               <li>At natural expiry the landlord must start move-out. The tenant cannot start that clock alone.</li>
