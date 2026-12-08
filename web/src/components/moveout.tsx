@@ -189,13 +189,47 @@ export function MoveOut({ id }: { id: string }) {
     }
   }
 
-  if (!leaseId) return <ErrorBlock message="That lease number is not valid." />;
-  if (loading && !data) return <LoadingBlock lines={6} />;
+  if (!leaseId) {
+    return (
+      <div className="stack-lg">
+        <header className="page-head">
+          <div>
+            <span className="serial">Move-out</span>
+            <h1 className="page-title">That lease number is not valid.</h1>
+          </div>
+        </header>
+        <div className="error-box" role="alert">Open move-out from your dashboard or the lease room.</div>
+        <div className="row"><Link className="button secondary" href="/app">All leases</Link></div>
+      </div>
+    );
+  }
+
+  if (loading && !data) {
+    return (
+      <div className="stack-lg" aria-busy="true">
+        <header className="page-head">
+          <div>
+            <span className="serial">Move-out · RV-{id.padStart(4, "0")}</span>
+            <h1 className="page-title">Settle the reserve.</h1>
+          </div>
+        </header>
+        <span className="sr-only">Loading the lease…</span>
+        <LoadingBlock lines={6} />
+      </div>
+    );
+  }
+
   if (loadError || !lease || !data) {
     return (
-      <div className="stack">
+      <div className="stack-lg">
+        <header className="page-head">
+          <div>
+            <span className="serial">Move-out · RV-{id.padStart(4, "0")}</span>
+            <h1 className="page-title">This lease could not be read.</h1>
+          </div>
+        </header>
         <ErrorBlock message={loadError ?? "That lease could not be read."} retry={() => void reload()} />
-        <Link className="button secondary" href={`/app/leases/${id}`}>Back to the lease</Link>
+        <div className="row"><Link className="button secondary" href={`/app/leases/${id}`}>Back to the lease</Link></div>
       </div>
     );
   }
@@ -217,16 +251,16 @@ export function MoveOut({ id }: { id: string }) {
 
   return (
     <div className="stack-lg">
-      <div className="between">
-        <div className="stack" style={{ gap: 4 }}>
+      <header className="page-head">
+        <div>
           <span className="serial">Move-out · RV-{id.padStart(4, "0")}</span>
-          <h1 style={{ fontSize: "clamp(2rem, 4.5vw, 3.2rem)" }}>Settle the reserve.</h1>
+          <h1 className="page-title">Settle the reserve.</h1>
         </div>
-        <div className="row">
+        <div className="page-head-actions">
           <StatusChip tone={statusTone(lease)}>{statusLabel(lease)}</StatusChip>
           <Link className="button secondary small" href={`/app/leases/${id}`}>Back to the lease</Link>
         </div>
-      </div>
+      </header>
 
       <div className="notice">
         <p>
@@ -250,11 +284,11 @@ export function MoveOut({ id }: { id: string }) {
       {error && <div className="error-box" role="alert">{error}</div>}
       {notice && <div className="success-box" role="status">{notice}</div>}
 
-      <div className="split">
-        <div className="stack-lg">
+      <div className="wizard">
+        <div className="wizard-form">
           {lease.status === 1 && (
-            <section className="stack" style={{ gap: 12 }} aria-labelledby="active-heading">
-              <h2 id="active-heading" style={{ fontSize: "1.35rem" }}>The lease is still active</h2>
+            <section className="step-block" aria-labelledby="active-heading">
+              <h2 id="active-heading">The lease is still active</h2>
               <div className="ledger">
                 <div className="ledger-row"><span className="label">Lease ends</span><span className="value">{end ? formatDateTime(end) : "—"}</span></div>
                 <div className="ledger-row"><span className="label">Reserve held</span><span className="value">{formatUsd(lease.reserveHeld)}</span></div>
@@ -276,12 +310,12 @@ export function MoveOut({ id }: { id: string }) {
           )}
 
           {canRecordChecklist && (
-            <section className="stack" style={{ gap: 14 }} aria-labelledby="checklist-heading">
+            <section className="step-block" aria-labelledby="checklist-heading">
               <div className="between">
-                <h2 id="checklist-heading" style={{ fontSize: "1.35rem" }}>Condition checklist</h2>
+                <h2 id="checklist-heading">Condition checklist</h2>
                 <span className="serial">{canStart ? "Starts move-out" : "Recorded on-chain"}</span>
               </div>
-              <p className="small muted">Tick each item and note anything that is damaged, missing or left behind. The chain stores a fingerprint of this list.</p>
+              <p className="lede">Tick each item and note anything that is damaged, missing or left behind. The chain stores a fingerprint of this list.</p>
               <div className="checklist">
                 {checklist.map((entry, index) => (
                   <div className="check-row" key={entry.item}>
@@ -294,7 +328,7 @@ export function MoveOut({ id }: { id: string }) {
                   </div>
                 ))}
               </div>
-              <div className="row">
+              <div className="wizard-foot">
                 <button className="button" onClick={() => void recordChecklist()} disabled={Boolean(busy)}>
                   {busy ?? (canStart ? "Record checklist and start move-out" : "Record checklist")}
                 </button>
@@ -304,8 +338,8 @@ export function MoveOut({ id }: { id: string }) {
           )}
 
           {lease.status === 2 && checklistRecorded && (
-            <section className="stack" style={{ gap: 10 }} aria-labelledby="checklist-recorded-heading">
-              <h2 id="checklist-recorded-heading" style={{ fontSize: "1.35rem" }}>Condition checklist recorded</h2>
+            <section className="step-block" aria-labelledby="checklist-recorded-heading">
+              <h2 id="checklist-recorded-heading">Condition checklist recorded</h2>
               <p className="small muted">Fingerprint <span className="mono tiny">{extra!.checklist}</span></p>
               <div className="row"><CopyButton value={extra!.checklist} label="Copy checklist hash" /></div>
               {findList(id, extra!.checklist) && (
@@ -318,12 +352,12 @@ export function MoveOut({ id }: { id: string }) {
           )}
 
           {canPropose && (
-            <section className="stack" style={{ gap: 14 }} aria-labelledby="deductions-heading">
+            <section className="step-block" aria-labelledby="deductions-heading">
               <div className="between">
-                <h2 id="deductions-heading" style={{ fontSize: "1.35rem" }}>Itemised deductions</h2>
+                <h2 id="deductions-heading">Itemised deductions</h2>
                 <Countdown deadline={claimDeadline} now={data.now} prefix="Claim window" />
               </div>
-              <p className="small muted">List only what is damaged, missing or unpaid. The reserve is {formatUsd(lease.reserveHeld)}. The tenant has {lease.responseWindow / 86_400} days to respond.</p>
+              <p className="lede">List only what is damaged, missing or unpaid. The reserve is {formatUsd(lease.reserveHeld)}. The tenant has {lease.responseWindow / 86_400} days to respond.</p>
               <div className="stack" style={{ gap: 10 }}>
                 {items.map((item, index) => (
                   <div className="item-row" key={index}>
@@ -343,7 +377,7 @@ export function MoveOut({ id }: { id: string }) {
               </div>
               <div className="field"><label htmlFor="deduction-note">Overall note</label>
                 <textarea id="deduction-note" value={note} onChange={(event) => setNote(event.target.value)} placeholder="Anything the tenant should know about these items." /></div>
-              <div className="row">
+              <div className="wizard-foot">
                 <button className="button" onClick={() => void propose()} disabled={Boolean(busy) || total === null}>
                   {busy ?? "Propose these deductions"}
                 </button>
@@ -354,9 +388,9 @@ export function MoveOut({ id }: { id: string }) {
           )}
 
           {lease.status === 2 && proposalOpen && (
-            <section className="stack" style={{ gap: 12 }} aria-labelledby="proposal-heading">
+            <section className="step-block" aria-labelledby="proposal-heading">
               <div className="between">
-                <h2 id="proposal-heading" style={{ fontSize: "1.35rem" }}>The landlord&apos;s proposal</h2>
+                <h2 id="proposal-heading">The landlord&apos;s proposal</h2>
                 <Countdown deadline={respondBy} now={data.now} prefix="Response window" />
               </div>
               <div className="ledger">
@@ -384,7 +418,7 @@ export function MoveOut({ id }: { id: string }) {
                     <label htmlFor="counter-note">Why do you disagree? <span className="muted">(optional)</span></label>
                     <textarea id="counter-note" value={counterNote} onChange={(event) => setCounterNote(event.target.value)} />
                   </div>
-                  <div className="row">
+                  <div className="wizard-foot">
                     <button className="button" onClick={() => void accept()} disabled={Boolean(busy)}>Accept {formatUsd(proposalAmount)}</button>
                     <button className="button secondary" onClick={() => void counter()} disabled={Boolean(busy)}>Counter with my amount</button>
                   </div>
@@ -405,19 +439,21 @@ export function MoveOut({ id }: { id: string }) {
           )}
 
           {lease.status === 2 && !proposalOpen && data.now > claimDeadline && (
-            <section className="stack" style={{ gap: 10 }} aria-labelledby="silent-heading">
-              <h2 id="silent-heading" style={{ fontSize: "1.35rem" }}>The claim window has closed</h2>
-              <p className="muted">The landlord did not propose deductions in time. Anyone can return the full reserve to the tenant.</p>
-              <button className="button" onClick={() => void run("Returning the full reserve…", () => releaseIfLandlordSilent(leaseId, signer!), "The full reserve went back to the tenant.")} disabled={Boolean(busy) || !signer}>
-                {busy ?? "Return the full reserve"}
-              </button>
+            <section className="step-block" aria-labelledby="silent-heading">
+              <h2 id="silent-heading">The claim window has closed</h2>
+              <p className="lede">The landlord did not propose deductions in time. Anyone can return the full reserve to the tenant.</p>
+              <div className="wizard-foot">
+                <button className="button" onClick={() => void run("Returning the full reserve…", () => releaseIfLandlordSilent(leaseId, signer!), "The full reserve went back to the tenant.")} disabled={Boolean(busy) || !signer}>
+                  {busy ?? "Return the full reserve"}
+                </button>
+              </div>
             </section>
           )}
 
           {disputed && (
-            <section className="stack" style={{ gap: 12 }} aria-labelledby="dispute-heading">
+            <section className="step-block" aria-labelledby="dispute-heading">
               <div className="between">
-                <h2 id="dispute-heading" style={{ fontSize: "1.35rem" }}>Disputed amount</h2>
+                <h2 id="dispute-heading">Disputed amount</h2>
                 {extra?.dispute && <Countdown deadline={extra.dispute[1]} now={data.now} prefix="Hard timeout" />}
               </div>
               <div className="ledger">
@@ -425,7 +461,7 @@ export function MoveOut({ id }: { id: string }) {
                 <div className="ledger-row"><span className="label">Tenant already conceded</span><span className="value">{extra?.dispute ? formatUsd(extra.dispute[0]) : "—"}</span></div>
                 <div className="ledger-row"><span className="label">Proposed landlord share</span><span className="value">{proposedShare !== null ? formatUsd(proposedShare) : "None yet"}</span></div>
               </div>
-              <p className="small muted">If nobody agrees by the hard timeout, the contested amount is split equally. The lease then closes.</p>
+              <p className="lede">If nobody agrees by the hard timeout, the contested amount is split equally. The lease then closes.</p>
               {(canProposeSplit || canConfirm) && (
                 <div className="stack" style={{ gap: 10 }}>
                   <div className="field">
@@ -435,9 +471,11 @@ export function MoveOut({ id }: { id: string }) {
                       placeholder={proposedShare !== null ? formatUsd(proposedShare).replace("$", "") : "2.50"} />
                     <span className="hint">The tenant receives the rest of the contested amount.</span>
                   </div>
-                  <button className="button" onClick={() => void split()} disabled={Boolean(busy)}>
-                    {busy ?? (canConfirm ? "Confirm the split" : "Propose this split")}
-                  </button>
+                  <div className="wizard-foot">
+                    <button className="button" onClick={() => void split()} disabled={Boolean(busy)}>
+                      {busy ?? (canConfirm ? "Confirm the split" : "Propose this split")}
+                    </button>
+                  </div>
                 </div>
               )}
               {proposedShare !== null && !canConfirm && role !== "observer" && (
@@ -452,23 +490,30 @@ export function MoveOut({ id }: { id: string }) {
           )}
 
           {(lease.status === 4 || lease.status === 5) && (
-            <section className="stack" style={{ gap: 10 }} aria-labelledby="closed-heading">
-              <h2 id="closed-heading" style={{ fontSize: "1.35rem" }}>{lease.status === 4 ? "The lease is closed" : "The lease was cancelled"}</h2>
-              <p className="muted">
+            <section className="step-block" aria-labelledby="closed-heading">
+              <h2 id="closed-heading">{lease.status === 4 ? "The lease is closed" : "The lease was cancelled"}</h2>
+              <p className="lede">
                 {lease.status === 4
                   ? "The reserve is fully settled and the vault holds nothing for this lease."
                   : "No money moved for this lease."}
               </p>
-              <Link className="button secondary" href={`/app/leases/${id}`}>See the final record</Link>
+              <div className="wizard-foot">
+                <Link className="button" href={`/app/leases/${id}`}>See the final record</Link>
+              </div>
             </section>
           )}
         </div>
 
-        <aside className="aside-note" aria-label="Move-out summary">
-          <span className="serial">Where things stand</span>
+        <aside className="wizard-aside" aria-label="Move-out summary">
+          <div className="aside-head">
+            <span className="serial">Where things stand</span>
+            <StatusChip tone={statusTone(lease)}>{statusLabel(lease)}</StatusChip>
+          </div>
+          <div className="stack" style={{ gap: 4 }}>
+            <span className="small muted">Reserve held by the vault</span>
+            <span className="aside-total">{formatUsd(lease.reserveHeld)}</span>
+          </div>
           <div className="ledger">
-            <div className="ledger-row"><span className="label">Status</span><span className="value">{statusLabel(lease)}</span></div>
-            <div className="ledger-row"><span className="label">Reserve held</span><span className="value">{formatUsd(lease.reserveHeld)}</span></div>
             <div className="ledger-row"><span className="label">Contested</span><span className="value">{formatUsd(lease.contested)}</span></div>
             <div className="ledger-row"><span className="label">Move-out started</span><span className="value">{lease.moveOutAt ? formatDate(lease.moveOutAt) : "Not yet"}</span></div>
             <div className="ledger-row"><span className="label">Claim window ends</span><span className="value">{lease.moveOutAt ? formatDateTime(claimDeadline) : "—"}</span></div>
