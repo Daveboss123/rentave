@@ -4,7 +4,7 @@
   "private": true,
   "license": "MIT",
   "type": "module",
-  "description": "Aevum Starter Kit (MIT, PQA Labs) chain config and helpers, adapted for Rent Vault.",
+  "description": "Aevum Starter Kit (MIT, PQA Labs) chain config and helpers, adapted for Rentave.",
   "exports": {
     ".": "./src/index.ts"
   },

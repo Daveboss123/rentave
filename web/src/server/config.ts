@@ -15,7 +15,7 @@ function positive(value: string, maximum: number) {
 
 export function readConfig(env: NodeJS.ProcessEnv = process.env) {
   const production = env.NODE_ENV === "production";
-  const isFork = env.RENT_VAULT_LOCAL_FORK === "1";
+  const isFork = env.RENTAVE_LOCAL_FORK === "1";
   requireApi(!(production && isFork), 503, "BAD_SERVER_CONFIG", "A production server must use the Aevum deployment.");
   const chain = isFork ? aevumFork : aevumTestnet;
   const deployBlock = isFork ? env.LOCAL_FORK_DEPLOY_BLOCK : (env.AEVUM_DEPLOY_BLOCK || String(aevumDeployment.deployBlock));

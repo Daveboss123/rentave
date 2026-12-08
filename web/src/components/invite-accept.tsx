@@ -134,7 +134,7 @@ export function InviteAccept({ id }: { id: string }) {
       <div className="stack-lg">
         <header className="page-head">
           <div>
-            <span className="serial">Lease RV-{id.padStart(4, "0")}</span>
+            <span className="serial">Lease RA-{id.padStart(4, "0")}</span>
             <h1 className="page-title">This invitation has already been used.</h1>
           </div>
         </header>
@@ -150,7 +150,7 @@ export function InviteAccept({ id }: { id: string }) {
     <div className="stack-lg">
       <header className="page-head">
         <div>
-          <span className="serial">Invitation from {shortAddress(lease.landlord)} · Lease RV-{id.padStart(4, "0")}</span>
+          <span className="serial">Invitation from {shortAddress(lease.landlord)} · Lease RA-{id.padStart(4, "0")}</span>
           <h1 className="page-title">Review the agreement, then move in.</h1>
         </div>
         <div className="page-head-actions">

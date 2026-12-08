@@ -21,7 +21,7 @@ export function SiteHeader() {
     <header className="site-header">
       <div className="shell header-inner">
         <Link className="wordmark" href={appRoute ? "/app" : "/"} onClick={() => setOpen(false)}>
-          Rent Vault <span>RV</span>
+          Rentave <span>RA</span>
         </Link>
 
         <nav className="site-nav" aria-label="Main">

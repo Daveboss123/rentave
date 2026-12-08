@@ -67,8 +67,8 @@ function runLocal(binary: string, args: string[], detail: string) {
 }
 
 export function loadConfig(): Config {
-  const path = process.env.RENT_VAULT_EVIDENCE_CONFIG;
-  ensure(path && existsSync(path), "Set RENT_VAULT_EVIDENCE_CONFIG to a local keystore configuration outside the repo.");
+  const path = process.env.RENTAVE_EVIDENCE_CONFIG;
+  ensure(path && existsSync(path), "Set RENTAVE_EVIDENCE_CONFIG to a local keystore configuration outside the repo.");
   const settings = JSON.parse(readFileSync(path, "utf8")) as Partial<Config>;
   ensure(typeof settings.cast === "string" && settings.cast.length > 0, "The evidence config needs a Cast executable.");
   const wallets = {} as Config["wallets"];

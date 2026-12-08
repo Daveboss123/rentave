@@ -14,7 +14,7 @@ import { CopyButton } from "./copy-button";
 import { QrCode } from "./qr-code";
 import { TermsDocument } from "./terms-document";
 
-const DRAFT_KEY = "rent-vault-new-lease-draft";
+const DRAFT_KEY = "rentave-new-lease-draft";
 const STEPS = ["Property", "Money", "Rules", "Review"] as const;
 
 function stepProblem(step: number, form: TermsInput): string | null {
@@ -184,7 +184,7 @@ export function NewLeaseWizard() {
       <div className="stack-lg">
         <header className="page-head">
           <div>
-            <span className="serial">Lease RV-{created.leaseId.toString().padStart(4, "0")} · proposed</span>
+            <span className="serial">Lease RA-{created.leaseId.toString().padStart(4, "0")} · proposed</span>
             <h1 className="page-title">Send this link to your tenant.</h1>
           </div>
           <div className="page-head-actions">
@@ -238,7 +238,7 @@ export function NewLeaseWizard() {
               <p className="small muted" style={{ textAlign: "center" }}>Scan to open the invitation on a phone.</p>
             </div>
             <div className="ledger">
-              <div className="ledger-row"><span className="label">Lease</span><span className="value">RV-{created.leaseId.toString().padStart(4, "0")}</span></div>
+              <div className="ledger-row"><span className="label">Lease</span><span className="value">RA-{created.leaseId.toString().padStart(4, "0")}</span></div>
               <div className="ledger-row"><span className="label">State</span><span className="value">Proposed</span></div>
               <div className="ledger-row"><span className="label">Terms hash</span><span className="value">{created.termsHash.slice(0, 10)}…</span></div>
               {created.txHash && <div className="ledger-row"><span className="label">Transaction</span><span className="value">{created.txHash.slice(0, 10)}…</span></div>}

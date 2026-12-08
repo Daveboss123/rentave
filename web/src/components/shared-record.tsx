@@ -96,7 +96,7 @@ export function SharedRecord({ token }: { token: string }) {
     <div className="stack-lg">
       <div className="between">
         <div className="stack" style={{ gap: 4 }}>
-          <span className="serial">Shared rent record · RV-{record.leaseId.padStart(4, "0")}</span>
+          <span className="serial">Shared rent record · RA-{record.leaseId.padStart(4, "0")}</span>
           <h1 style={{ fontSize: "clamp(2rem, 4.6vw, 3.3rem)" }}>A verified rent history.</h1>
         </div>
         <StatusChip tone={lease.status === 4 ? "paid" : "accent"}>{["Proposed", "Active", "Move-out", "Disputed", "Closed", "Cancelled"][lease.status]}</StatusChip>
@@ -176,7 +176,7 @@ export function SharedRecord({ token }: { token: string }) {
         <p className="tiny muted">Link expires {formatDateTime(Math.floor(record.expiresAt / 1000))}. Testnet software, not audited. Test tokens only; no real money moves.</p>
       </section>
 
-      <Link className="button secondary" href="/">What is Rent Vault?</Link>
+      <Link className="button secondary" href="/">What is Rentave?</Link>
     </div>
   );
 }

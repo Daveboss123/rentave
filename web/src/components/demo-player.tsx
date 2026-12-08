@@ -32,7 +32,7 @@ export function DemoPlayer() {
     <div className="stack-lg">
       <header className="page-head">
         <div>
-          <span className="serial">Recorded demo · Lease RV-0001</span>
+          <span className="serial">Recorded demo · Lease RA-0001</span>
           <h1 className="page-title">One lease, from move-in to a closed reserve.</h1>
         </div>
         <div className="page-head-actions">

@@ -6,7 +6,7 @@ const SCORE_BASE = 100_000;
 export class RedisStore implements DataStore {
   constructor(private readonly url: string, private readonly secret: string, private readonly scope: string) {}
 
-  private key(...parts: string[]) { return `rent-vault:${this.scope}:${parts.join(":")}`; }
+  private key(...parts: string[]) { return `rentave:${this.scope}:${parts.join(":")}`; }
   private command<T>(command: (string | number)[]) { return redisCommand<T>(this.url, this.secret, command); }
 
   async document(leaseId: string) {

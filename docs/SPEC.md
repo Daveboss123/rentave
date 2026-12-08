@@ -1,10 +1,10 @@
-# Rent Vault — Product and Technical Specification
+# Rentave — Product and Technical Specification
 
-**Version 1.0 · 6 December 2026 · Working title: "Rent Vault"**
+**Version 1.0 · 6 December 2026 · Working title: "Rentave"**
 **Built for:** Aevum Builder Challenge #1 (QDay × PQA Labs, on DoraHacks)
 **Network:** QDay Aevum Testnet (chain ID 44005) · **Settlement token:** tUSD8 (6 decimals)
 
-> **Renaming note.** The product name appears only in UI copy and in one config constant (`APP_NAME`). Contract names are deliberately generic (`LeaseVault`) so a rename never touches Solidity. Everywhere below, "Rent Vault" means "whatever you name it".
+> **Renaming note.** The product name appears only in UI copy and in one config constant (`APP_NAME`). Contract names are deliberately generic (`LeaseVault`) so a rename never touches Solidity. Everywhere below, "Rentave" means "whatever you name it".
 
 ---
 
@@ -27,9 +27,9 @@ Priority tiers used throughout: **P0** = must ship (the product does not exist w
 
 ## 1. Summary
 
-**Rent Vault lets a tenant pay rent monthly while the landlord stays protected, and makes the security deposit impossible to take silently.**
+**Rentave lets a tenant pay rent monthly while the landlord stays protected, and makes the security deposit impossible to take silently.**
 
-In many African cities, tenants must pay one to two years of rent upfront because landlords fear default. In many other cities, tenants lock up six to ten months of deposit and often cannot get it back. Rent Vault replaces both problems with one transparent agreement enforced by a smart contract on Aevum:
+In many African cities, tenants must pay one to two years of rent upfront because landlords fear default. In many other cities, tenants lock up six to ten months of deposit and often cannot get it back. Rentave replaces both problems with one transparent agreement enforced by a smart contract on Aevum:
 
 1. The tenant pays **one month at a time**, not a year.
 2. The landlord is protected by a **small locked reserve** (default: two months of rent) instead of twelve months paid upfront. If a month is missed, the landlord claims it from the reserve.
@@ -105,7 +105,7 @@ In many African cities, tenants must pay one to two years of rent upfront becaus
 
 ### 5.1 Versus existing real-world products
 
-| Existing approach | Weakness | Rent Vault difference |
+| Existing approach | Weakness | Rentave difference |
 |---|---|---|
 | Rent lenders (pay landlord upfront, tenant repays with interest) | Tenant pays interest; platform carries default risk; upfront system survives | No lending, no interest. Landlord protection comes from a small tenant-funded reserve |
 | Paper deposit, informal agreements | No proof, no deadlines, disputes by reputation | Terms hash, deadlines and outcomes enforced by contract |
@@ -113,7 +113,7 @@ In many African cities, tenants must pay one to two years of rent upfront becaus
 
 ### 5.2 Versus builds already visible in this hackathon (as of 5–6 Dec 2026)
 
-Public repositories show crowded clusters: AI-agent spend limits, invoices and payment links, payee-confirmation registries, generic escrow, payroll streams, subscriptions, and savings circles. Searches for rent, lease, tenancy and security-deposit products on Aevum found none, with two adjacent builds: one for installment invoices paid by multiple wallets, and one for private income proofs shown to landlords or lenders. Rent Vault differs by combining **monthly pay + reserve guarantee + evidence-based deposit settlement + payee lock + shareable rent record** in one lease lifecycle. This was checked on those dates and is not exhaustive; re-run a search just before submission.
+Public repositories show crowded clusters: AI-agent spend limits, invoices and payment links, payee-confirmation registries, generic escrow, payroll streams, subscriptions, and savings circles. Searches for rent, lease, tenancy and security-deposit products on Aevum found none, with two adjacent builds: one for installment invoices paid by multiple wallets, and one for private income proofs shown to landlords or lenders. Rentave differs by combining **monthly pay + reserve guarantee + evidence-based deposit settlement + payee lock + shareable rent record** in one lease lifecycle. This was checked on those dates and is not exhaustive; re-run a search just before submission.
 
 ### 5.3 Why it fits QDay tech
 
@@ -362,7 +362,7 @@ Dark mode is optional (P2). If added, define it as a separate "night paper" pale
 |---|---|
 | **Period ribbon** | A horizontal strip of period marks (filled = paid, hatched = covered by reserve, outlined = upcoming, red-edged = overdue). The one visual a user remembers |
 | **Reserve gauge** | A thin horizontal bar with the target marker; text below states held vs target in dollars |
-| **Document header** | Serial number ("Lease RV-0042"), parties, dates, and a verified-hash badge |
+| **Document header** | Serial number ("Lease RA-0042"), parties, dates, and a verified-hash badge |
 | **Receipt** | A narrow, monospaced receipt with perforated top/bottom rules; "View on explorer" link; print-friendly |
 | **Countdown chip** | Shows deadlines for grace, cure, response and claim windows in human terms ("3 days left") with absolute time on hover |
 | **Action card** | Exactly one primary next action per role per state |
@@ -787,7 +787,7 @@ Fresh browser profile on a phone; invite link opened in a private window; wrong-
 
 ### 22.1 Rules matrix
 
-| Requirement (from the challenge page) | How Rent Vault satisfies it | Evidence artifact |
+| Requirement (from the challenge page) | How Rentave satisfies it | Evidence artifact |
 |---|---|---|
 | One complete stablecoin payment flow on Aevum Testnet using tUSD8 | Full lease lifecycle: fund, pay monthly, claim, settle, all in tUSD8 | Live app + `ONCHAIN-EVIDENCE.md` |
 | **All settlement and traffic on Aevum Testnet** | Single supported chain 44005; no other chain code paths | Contract addresses, tx hashes |
@@ -903,7 +903,7 @@ Keep narration plain; show the real app, not slides.
 | Primary track | Another business payment tool | Invoice Payments |
 | Currency display | Dollars | Add an indicative local-currency line later |
 | Email reminders | Optional, opt-in | Skip for the hackathon |
-| Name | "Rent Vault" placeholder | Your choice; one config constant |
+| Name | "Rentave" placeholder | Your choice; one config constant |
 
 ---
 

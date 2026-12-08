@@ -17,12 +17,12 @@ if ((Test-Path -LiteralPath (Join-Path $repo 'deployments\aevum-evidence.json'))
 $mode = if ($Resume) { '--resume' } else { '--live' }
 
 $keystores = Join-Path $HOME '.foundry\keystores'
-$protectedDir = Join-Path $HOME '.foundry\rent-vault-local'
+$protectedDir = Join-Path $HOME '.foundry\rentave-local'
 $names = [ordered]@{
-    deployer = 'rent-vault-deployer'
-    relayer = 'rent-vault-relayer'
-    landlord = 'rent-vault-evidence-landlord'
-    tenant = 'rent-vault-evidence-tenant'
+    deployer = 'rentave-deployer'
+    relayer = 'rentave-relayer'
+    landlord = 'rentave-evidence-landlord'
+    tenant = 'rentave-evidence-tenant'
 }
 
 function Initialize-EvidenceWallet([string] $Name, [string] $KeyPath, [string] $ProtectedPath) {
@@ -52,9 +52,9 @@ function Initialize-EvidenceWallet([string] $Name, [string] $KeyPath, [string] $
     }
 }
 
-$sessionDir = Join-Path $env:LOCALAPPDATA ('Temp\opencode\rent-vault-evidence-' + [Guid]::NewGuid().ToString('N'))
+$sessionDir = Join-Path $env:LOCALAPPDATA ('Temp\opencode\rentave-evidence-' + [Guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path $sessionDir | Out-Null
-$oldConfig = $env:RENT_VAULT_EVIDENCE_CONFIG
+$oldConfig = $env:RENTAVE_EVIDENCE_CONFIG
 try {
     $wallets = [ordered]@{}
     foreach ($role in $names.Keys) {
@@ -75,12 +75,12 @@ try {
 
     $config = Join-Path $sessionDir 'config.json'
     [IO.File]::WriteAllText($config, (ConvertTo-Json -InputObject @{ cast = $Cast; wallets = $wallets } -Depth 5))
-    $env:RENT_VAULT_EVIDENCE_CONFIG = $config
+    $env:RENTAVE_EVIDENCE_CONFIG = $config
     Push-Location $repo
-    try { & $Pnpm --filter '@rent-vault/scripts' run evidence $mode } finally { Pop-Location }
+    try { & $Pnpm --filter '@rentave/scripts' run evidence $mode } finally { Pop-Location }
     if ($LASTEXITCODE -ne 0) { throw 'The live run stopped. Check its journal and receipts before retrying.' }
 } finally {
-    $env:RENT_VAULT_EVIDENCE_CONFIG = $oldConfig
+    $env:RENTAVE_EVIDENCE_CONFIG = $oldConfig
     foreach ($file in Get-ChildItem -LiteralPath $sessionDir -File) { Remove-Item -LiteralPath $file.FullName -Force }
     Remove-Item -LiteralPath $sessionDir
 }

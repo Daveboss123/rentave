@@ -51,7 +51,7 @@ export function DocumentHeader({ id, landlord, tenant, start, termsHash, verifie
   return (
     <div className="doc-header">
       <div className="between">
-        <span className="serial">Lease RV-{id.padStart(4, "0")}</span>
+        <span className="serial">Lease RA-{id.padStart(4, "0")}</span>
         {verified && <span className="verified">Verified against the chain</span>}
       </div>
       <div className="parties">

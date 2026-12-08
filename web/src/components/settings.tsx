@@ -143,7 +143,7 @@ export function Settings() {
                 {shares.map((share) => (
                   <div className="panel-soft stack" style={{ gap: 8 }} key={share.token}>
                     <div className="between">
-                      <span className="small"><strong>Lease RV-{share.leaseId.padStart(4, "0")}</strong></span>
+                      <span className="small"><strong>Lease RA-{share.leaseId.padStart(4, "0")}</strong></span>
                       <span className="tiny muted">Expires {formatDateTime(Math.floor(share.expiresAt / 1000))}</span>
                     </div>
                     <span className="mono tiny">{share.path}</span>
@@ -206,7 +206,7 @@ export function Settings() {
           <section className="stack" style={{ gap: 8 }}>
             <h2>About this build</h2>
             <p className="small muted">
-              Rent Vault is testnet software for the Aevum Builder Challenge. It is not audited. There are no admin keys, no
+              Rentave is testnet software for the Aevum Builder Challenge. It is not audited. There are no admin keys, no
               upgradeability and no pause switch. The terms are the source of truth and the vault only holds the reserve or a
               contested amount.
             </p>

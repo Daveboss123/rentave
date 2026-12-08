@@ -29,7 +29,7 @@ export async function redisCommand<T>(url: string, secret: string, command: (str
 
 export class UpstashControls implements Controls {
   constructor(private readonly url: string, private readonly secret: string, private readonly scope: string) {}
-  private key(key: string) { return `rent-vault:${this.scope}:${key}`; }
+  private key(key: string) { return `rentave:${this.scope}:${key}`; }
   private command<T>(command: (string | number)[]) { return redisCommand<T>(this.url, this.secret, command); }
   async get<T>(key: string) {
     const value = await this.command<string | null>(["GET", this.key(key)]);

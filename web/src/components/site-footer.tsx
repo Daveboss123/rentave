@@ -9,7 +9,7 @@ export function SiteFooter() {
       <div className="shell">
         <div className="footer-grid">
           <div className="footer-brand">
-            <p className="wordmark" style={{ color: "var(--ink-inverse)", fontSize: "1.3rem" }}>Rent Vault</p>
+            <p className="wordmark" style={{ color: "var(--ink-inverse)", fontSize: "1.3rem" }}>Rentave</p>
             <p>
               Rent and a refundable reserve, held to the same rules as the tenancy agreement. A small contract with
               no admin key, no upgrade path and no pause switch.
@@ -45,17 +45,17 @@ export function SiteFooter() {
         </div>
 
         <p className="footer-legal">
-          Unaudited testnet software. Not legal or financial advice. Test tokens have no value. Rent Vault is built
+          Unaudited testnet software. Not legal or financial advice. Test tokens have no value. Rentave is built
           for the Aevum Builder Challenge; it is not a regulated tenancy-deposit scheme. The on-chain terms hash and
           the contract are the source of truth.
         </p>
 
         <div className="footer-bottom">
-          <span>Rent Vault · Aevum Testnet · 2026</span>
+          <span>Rentave · Aevum Testnet · 2026</span>
           <span>Solidity 0.8.24 · Shanghai EVM · OpenZeppelin 5.1.0</span>
         </div>
 
-        <p className="footer-wordmark" aria-hidden="true">Rent Vault</p>
+        <p className="footer-wordmark" aria-hidden="true">Rentave</p>
       </div>
     </footer>
   );

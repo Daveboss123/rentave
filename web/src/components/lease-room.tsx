@@ -192,7 +192,7 @@ export function LeaseRoom({ id }: { id: string }) {
   if (loading && !data) {
     return (
       <div className="shell stack-lg" style={{ paddingTop: 48 }} aria-busy="true">
-        <span className="serial">Reading lease RV-{id.padStart(4, "0")} from Aevum…</span>
+        <span className="serial">Reading lease RA-{id.padStart(4, "0")} from Aevum…</span>
         <LoadingBlock lines={6} />
       </div>
     );
@@ -220,13 +220,13 @@ export function LeaseRoom({ id }: { id: string }) {
   const paidCount = data.periods.filter((period) => period.state === "paid").length;
   const nextPeriod = data.periods.find((period) => period.state === "due" || period.state === "overdue") ?? null;
   const roleLabel = role === "landlord" ? "Landlord view" : role === "tenant" ? "Tenant view" : "Read-only view";
-  const title = terms ? `${terms.property.address}${terms.property.unit ? `, ${terms.property.unit}` : ""}` : `Lease RV-${id.padStart(4, "0")}`;
+  const title = terms ? `${terms.property.address}${terms.property.unit ? `, ${terms.property.unit}` : ""}` : `Lease RA-${id.padStart(4, "0")}`;
 
   return (
     <div className="shell lease-page">
       <header className="lease-head">
         <div>
-          <span className="kicker">Lease RV-{id.padStart(4, "0")} · {roleLabel}</span>
+          <span className="kicker">Lease RA-{id.padStart(4, "0")} · {roleLabel}</span>
           <h1 className="lease-title">{title}</h1>
           <div className="lease-parties">
             <div><span>Landlord</span>{shortAddress(lease.landlord)}</div>
@@ -530,7 +530,7 @@ export function LeaseRoom({ id }: { id: string }) {
           <section className="rail-card">
             <span className="kicker">On Aevum Testnet</span>
             <p className="tiny muted">Test tokens only. No real money moves. This contract is not audited.</p>
-            <span className="tiny muted">Lease RV-{id.padStart(4, "0")}</span>
+            <span className="tiny muted">Lease RA-{id.padStart(4, "0")}</span>
           </section>
         </aside>
       </div>

@@ -16,7 +16,7 @@ export default function DocsPage() {
     <div className="shell docs-page">
       <header className="page-head">
         <div>
-          <span className="serial">How Rent Vault works</span>
+          <span className="serial">How Rentave works</span>
           <h1 className="page-title">A tenancy agreement with a reserve account inside it.</h1>
         </div>
         <div className="page-head-actions">
@@ -26,7 +26,7 @@ export default function DocsPage() {
       </header>
 
       <p className="lede">
-        Rent Vault is a small, non-upgradeable contract on Aevum Testnet. It holds a refundable reserve, forwards
+        Rentave is a small, non-upgradeable contract on Aevum Testnet. It holds a refundable reserve, forwards
         each month&apos;s rent to the landlord, and gives both sides timed steps when a lease ends.
       </p>
 

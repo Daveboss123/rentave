@@ -44,7 +44,7 @@ export default function Home() {
           <aside className="hero-doc" aria-label="Sample lease room">
             <div className="preview-top">
               <div>
-                <span className="preview-label">Sample lease · RV-0042</span>
+                <span className="preview-label">Sample lease · RA-0042</span>
                 <p className="preview-title">12 Alder Walk, Bristol</p>
               </div>
               <span className="badge">Sample</span>
@@ -232,7 +232,7 @@ export default function Home() {
           <div className="evidence-grid">
             <div className="receipt-card">
               <div className="between">
-                <span className="preview-label">Receipt · lease RV-0001</span>
+                <span className="preview-label">Receipt · lease RA-0001</span>
                 <span className="stamp">Verified</span>
               </div>
               <div className="receipt">

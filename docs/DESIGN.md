@@ -1,6 +1,6 @@
 # Design system and redesign notes
 
-This document records the visual direction for Rent Vault: the reference study, the audit of the
+This document records the visual direction for Rentave: the reference study, the audit of the
 current UI, the Mobbin research status, and the design system that the redesign is built from.
 It sits beside `docs/SPEC.md` (§9 screens, §10 design rules) and `docs/DECISIONS.md`.
 
@@ -14,7 +14,7 @@ with a bank statement — warm paper, ink, hairline rules, one deep-green accent
 1. Captured Ramp, Paddle and Mercury at 1440 px and 390 px with Playwright (installed Chrome),
    saving full page, header, first viewport and footer screenshots plus measured DOM values.
    Screenshots live in git-ignored `docs/design-refs/`; numbers are in `docs/design-refs/metrics.json`.
-2. Captured the current Rent Vault screens the same way into `docs/design-refs/current/`.
+2. Captured the current Rentave screens the same way into `docs/design-refs/current/`.
 3. Attempted Mobbin (see §3). Login-gated, so we did not scrape around it. Used public product
    sites (Wise, Monzo, Linear, Notion) as fallback pattern evidence.
 4. Wrote the audit (§4) and this design system (§5–§7) before changing any code.

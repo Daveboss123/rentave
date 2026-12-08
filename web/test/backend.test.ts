@@ -42,7 +42,7 @@ test("payment amounts come from live lease state", () => {
 });
 
 test("shared-store limits are atomic and expire", async () => {
-  const dir = await mkdtemp(join(tmpdir(), "rent-vault-store-"));
+  const dir = await mkdtemp(join(tmpdir(), "rentave-store-"));
   try {
     let now = 1_000;
     const store = new LocalStore(join(dir, "state.json"), () => now);
@@ -63,7 +63,7 @@ test("shared-store limits are atomic and expire", async () => {
 });
 
 test("event cache tracks only open settlement windows", async () => {
-  const dir = await mkdtemp(join(tmpdir(), "rent-vault-events-"));
+  const dir = await mkdtemp(join(tmpdir(), "rentave-events-"));
   try {
     const store = new LocalStore(join(dir, "state.json"));
     const event = (leaseId: string, name: string, logIndex: number): CachedEvent => ({

@@ -209,7 +209,7 @@ export function MoveOut({ id }: { id: string }) {
       <div className="stack-lg" aria-busy="true">
         <header className="page-head">
           <div>
-            <span className="serial">Move-out · RV-{id.padStart(4, "0")}</span>
+            <span className="serial">Move-out · RA-{id.padStart(4, "0")}</span>
             <h1 className="page-title">Settle the reserve.</h1>
           </div>
         </header>
@@ -224,7 +224,7 @@ export function MoveOut({ id }: { id: string }) {
       <div className="stack-lg">
         <header className="page-head">
           <div>
-            <span className="serial">Move-out · RV-{id.padStart(4, "0")}</span>
+            <span className="serial">Move-out · RA-{id.padStart(4, "0")}</span>
             <h1 className="page-title">This lease could not be read.</h1>
           </div>
         </header>
@@ -253,7 +253,7 @@ export function MoveOut({ id }: { id: string }) {
     <div className="stack-lg">
       <header className="page-head">
         <div>
-          <span className="serial">Move-out · RV-{id.padStart(4, "0")}</span>
+          <span className="serial">Move-out · RA-{id.padStart(4, "0")}</span>
           <h1 className="page-title">Settle the reserve.</h1>
         </div>
         <div className="page-head-actions">

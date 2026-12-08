@@ -81,7 +81,7 @@ export function PayRent({ id, period: periodParam, topup }: { id: string; period
       <div className="stack-lg">
         <header className="page-head">
           <div>
-            <span className="serial">Pay rent · RV-{id.padStart(4, "0")}</span>
+            <span className="serial">Pay rent · RA-{id.padStart(4, "0")}</span>
             <h1 className="page-title">Connect the tenant wallet.</h1>
           </div>
         </header>
@@ -100,7 +100,7 @@ export function PayRent({ id, period: periodParam, topup }: { id: string; period
       <div className="stack-lg">
         <header className="page-head">
           <div>
-            <span className="serial">Pay rent · RV-{id.padStart(4, "0")}</span>
+            <span className="serial">Pay rent · RA-{id.padStart(4, "0")}</span>
             <h1 className="page-title">Only the tenant can pay this rent.</h1>
           </div>
         </header>
@@ -138,7 +138,7 @@ export function PayRent({ id, period: periodParam, topup }: { id: string; period
       <div className="stack-lg">
         <header className="page-head">
           <div>
-            <span className="serial">Reserve · RV-{id.padStart(4, "0")}</span>
+            <span className="serial">Reserve · RA-{id.padStart(4, "0")}</span>
             <h1 className="page-title">The reserve is already full.</h1>
           </div>
         </header>
@@ -155,7 +155,7 @@ export function PayRent({ id, period: periodParam, topup }: { id: string; period
       <div className="stack-lg">
         <header className="page-head">
           <div>
-            <span className="serial">Pay rent · RV-{id.padStart(4, "0")}</span>
+            <span className="serial">Pay rent · RA-{id.padStart(4, "0")}</span>
             <h1 className="page-title">Every period is settled.</h1>
           </div>
         </header>
@@ -171,7 +171,7 @@ export function PayRent({ id, period: periodParam, topup }: { id: string; period
     <div className="stack-lg">
       <header className="page-head">
         <div>
-          <span className="serial">{topup ? "Top up reserve" : "Pay rent"} · RV-{id.padStart(4, "0")}</span>
+          <span className="serial">{topup ? "Top up reserve" : "Pay rent"} · RA-{id.padStart(4, "0")}</span>
           <h1 className="page-title">{topup ? "Restore the reserve." : "Pay this month's rent."}</h1>
         </div>
         <div className="page-head-actions">

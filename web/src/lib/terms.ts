@@ -82,7 +82,7 @@ export function newInviteKey() {
 }
 
 async function documentKey(inviteKey: Hex) {
-  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`rent-vault-document:${inviteKey.toLowerCase()}`));
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`rentave-document:${inviteKey.toLowerCase()}`));
   return crypto.subtle.importKey("raw", digest, { name: "AES-GCM" }, false, ["encrypt", "decrypt"]);
 }
 

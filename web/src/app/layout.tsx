@@ -6,10 +6,10 @@ import { SessionProvider } from "@/lib/session";
 import { WalletProvider } from "@/lib/wallet";
 
 export const metadata: Metadata = {
-  title: { default: "Rent Vault", template: "%s · Rent Vault" },
+  title: { default: "Rentave", template: "%s · Rentave" },
   description: "Rent and a refundable reserve, held to the same rules as the tenancy agreement.",
   metadataBase: new URL(process.env.APP_ORIGIN ?? "http://localhost:3000"),
-  openGraph: { title: "Rent Vault", description: "Rent and a refundable reserve, held to the same rules as the tenancy agreement.", type: "website" },
+  openGraph: { title: "Rentave", description: "Rent and a refundable reserve, held to the same rules as the tenancy agreement.", type: "website" },
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {

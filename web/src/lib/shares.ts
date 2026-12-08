@@ -1,6 +1,6 @@
 export type LocalShare = { token: string; leaseId: string; path: string; expiresAt: number };
 
-const KEY = "rent-vault-shares";
+const KEY = "rentave-shares";
 
 export function listLocalShares(): LocalShare[] {
   if (typeof window === "undefined") return [];

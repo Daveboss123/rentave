@@ -9,7 +9,7 @@ export function TermsDocument({ terms, verified = false, draft = false }: { term
     <article className="doc-sheet">
       <div className="doc-header">
         <div className="between">
-          <span className="serial">{draft ? "Draft tenancy summary · RV-NEW" : `Tenancy summary · ${terms.parties.inviteSigner ? "invitation" : "lease"}`}</span>
+          <span className="serial">{draft ? "Draft tenancy summary · RA-NEW" : `Tenancy summary · ${terms.parties.inviteSigner ? "invitation" : "lease"}`}</span>
           {verified ? <span className="verified">Verified against the chain</span> : <span className="serial">{draft ? "Not yet on-chain" : "On-chain terms"}</span>}
         </div>
         <div className="parties">

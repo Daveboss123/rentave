@@ -86,7 +86,7 @@ function readable(key: string, value: unknown): string | null {
   const numeric = typeof value === "bigint" ? value
     : typeof value === "number" ? BigInt(value)
     : typeof value === "string" && /^\d+$/.test(value) ? BigInt(value) : null;
-  if (key === "leaseId" && numeric !== null) return `RV-${numeric.toString().padStart(4, "0")}`;
+  if (key === "leaseId" && numeric !== null) return `RA-${numeric.toString().padStart(4, "0")}`;
   if (key === "period" && numeric !== null) return `Period ${Number(numeric) + 1}`;
   if (MONEY.has(key) && numeric !== null) return formatUsd(numeric);
   if (TIME.has(key) && numeric !== null) return formatDateTime(numeric);

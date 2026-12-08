@@ -1,5 +1,5 @@
 {
-  "name": "rent-vault",
+  "name": "rentave",
   "private": true,
   "license": "MIT",
   "packageManager": "pnpm@10.8.1",
@@ -8,7 +8,7 @@
     "dev": "pnpm --filter web dev",
     "build": "pnpm --filter web build",
     "typecheck": "pnpm -r typecheck",
-    "evidence": "pnpm --filter @rent-vault/scripts run evidence",
+    "evidence": "pnpm --filter @rentave/scripts run evidence",
     "check:shanghai": "node tools/check-shanghai.mjs contracts/out"
   },
   "pnpm": {

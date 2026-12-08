@@ -159,7 +159,7 @@ export function Dashboard() {
               <article className="queue-item" key={id.toString()}>
                 <div className="queue-main">
                   <div className="queue-top">
-                    <h2 className="queue-title"><Link href={`/app/leases/${id}`}>Lease RV-{id.toString().padStart(4, "0")}</Link></h2>
+                    <h2 className="queue-title"><Link href={`/app/leases/${id}`}>Lease RA-{id.toString().padStart(4, "0")}</Link></h2>
                     <StatusChip tone={statusTone(lease)}>{statusLabel(lease)}</StatusChip>
                     <span className="badge">{roleLabel(role)}</span>
                   </div>

@@ -15,7 +15,7 @@ const verifyInput = z.strictObject({ challengeId: z.string().regex(/^[0-9a-f]{32
 const challengeKey = (id: string) => `auth:challenge:${hashText(id)}`;
 const sessionKey = (token: string) => `auth:session:${hashText(token)}`;
 
-function cookieName(context: Context) { return context.config.secureCookies ? "__Host-rent-vault" : "rent-vault-dev"; }
+function cookieName(context: Context) { return context.config.secureCookies ? "__Host-rentave" : "rentave-dev"; }
 function cookieValue(request: Request, context: Context) {
   const prefix = `${cookieName(context)}=`;
   const cookies = request.headers.get("cookie")?.split(";").map((item) => item.trim()).filter((item) => item.startsWith(prefix));
@@ -40,7 +40,7 @@ export async function issueChallenge(request: Request, context: Context, now = D
   const expiresAt = now + CHALLENGE_MS;
   const message = createSiweMessage({ address: wallet, chainId: context.config.chain.id, domain: new URL(context.config.origin).host,
     uri: context.config.origin, version: "1", nonce: challengeId, issuedAt: new Date(now), expirationTime: new Date(expiresAt),
-    statement: "Sign in to Rent Vault. This does not send a payment." });
+    statement: "Sign in to Rentave. This does not send a payment." });
   await context.controls.set(challengeKey(challengeId), { address: wallet, message, expiresAt } satisfies Challenge, CHALLENGE_MS);
   return json({ challengeId, message, expiresAt });
 }

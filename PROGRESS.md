@@ -1,4 +1,4 @@
-# Rent Vault build log
+# Rentave build log
 
 Deadline: **Friday, 11 December 2026 at 08:00 UTC (09:00 Lagos)**. The product specification is in `docs/SPEC.md`; decisions and deviations are in `docs/DECISIONS.md`.
 
@@ -20,7 +20,7 @@ Deadline: **Friday, 11 December 2026 at 08:00 UTC (09:00 Lagos)**. The product s
 - **Tools:** Node 24.20.0, Git, GNU Make 4.4.1, pnpm 10.8.1, Solidity 0.8.24, Forge v1.5.1 and Cast v1.5.1 are verified. The resumed per-tool archives passed SHA-512 checks. The verified Anvil v1.5.1 executable is blocked by this host's Windows Application Control (`WinError 4551`); do not bypass the policy. The in-process Forge forks work without Anvil; Phase 4 will need an approved environment that can run it.
 - **Setup checks so far:** the workspace passes an offline frozen-lockfile check (lock only). Native Solidity 0.8.24 compiled the five scaffold sources without warnings, and the Shanghai scanner passed all four creation/runtime blobs. The scanner also allowed `PUSH` data and rejected a real `MCOPY` in synthetic checks. These are preflight results, not a substitute for the full `make check` gate.
 - **Phase 0 gate (7 Dec):** full `make check` passed on the untouched starter revision and clean project checkout `eeb0c15`. Both passed 11 local tests, 3 tUSD8 fork tests, 4 scanned bytecode blobs and workspace type checking; the clean project also passed `next build --webpack`. Stalled npm downloads were resumed and verified against the frozen lockfile before installation. No checks were skipped or weakened.
-- **Scaffold commit:** `eeb0c15` (`chore: scaffold Rent Vault from the credited Aevum starter kit`). Everything in it is local; no remote or deployment was created.
+- **Scaffold commit:** `eeb0c15` (`chore: scaffold Rentave from the credited Aevum starter kit`). Everything in it is local; no remote or deployment was created.
 - **Phase 1 gate (7 Dec):** `forge fmt --check`, forced `forge build --deny warnings --sizes`, and the full `make check` passed. The vault runtime is 16,254 bytes and the forwarder runtime is 3,862 bytes. All four creation/runtime artifacts passed the Shanghai scan; the shared ABIs match the build. 48 local tests passed, including three invariant properties with 8,192 handler calls each and zero handler reverts. Six real tUSD8 fork tests passed, including the end-to-end lifecycle, permit, authorization cancellation and separation of the `440050` fork domain. The web scaffold also passed type checking and production build.
 - **Deployment preflight:** the legacy deployment script simulated successfully against chain `44005`, estimating `0.005870501 tQDAY` for the two deployments at 1 gwei. No transactions were broadcast and no contracts are live. Tested code and tests: `57f3c37`.
 - **Phase 2 so far:** David confirmed funding. RPC verified 2.5 tQDAY and 0.70 tUSD8 in the deployer and 2.3 tQDAY in the relayer before deployment. Both contracts are live and their legacy receipts, bytecode sizes, vault token and trusted forwarder were checked. See [`ONCHAIN-EVIDENCE.md`](ONCHAIN-EVIDENCE.md) and [`deployments/aevum.json`](deployments/aevum.json) for exact source, addresses, block and transaction hashes.
@@ -34,10 +34,10 @@ Deadline: **Friday, 11 December 2026 at 08:00 UTC (09:00 Lagos)**. The product s
 
 | Test wallet | Public address |
 | --- | --- |
-| `rent-vault-deployer` | `0x634aA76dc0bd985982dFd0F906CA01298490D847` |
-| `rent-vault-relayer` | `0xc685bF80F000560b5f54eD7C06b7156D5Fa04fAb` |
+| `rentave-deployer` | `0x634aA76dc0bd985982dFd0F906CA01298490D847` |
+| `rentave-relayer` | `0xc685bF80F000560b5f54eD7C06b7156D5Fa04fAb` |
 
-Use the [QDay Discord](https://discord.gg/bYPhjmrSfK) participant faucet for the deployer. If Discord only allows one claim, use the [official web faucet](https://faucet.qday.info/en) for the relayer's tQDAY. The relayer does not need tUSD8. Both keys were generated straight into encrypted Foundry keystores outside the repository. Their local unlock material is Windows-user protected under `%USERPROFILE%\.foundry\rent-vault-local`; it must not be moved into the repo or pasted into chat. No application wallet key has been written to `.env.local`.
+Use the [QDay Discord](https://discord.gg/bYPhjmrSfK) participant faucet for the deployer. If Discord only allows one claim, use the [official web faucet](https://faucet.qday.info/en) for the relayer's tQDAY. The relayer does not need tUSD8. Both keys were generated straight into encrypted Foundry keystores outside the repository. Their local unlock material is Windows-user protected under `%USERPROFILE%\.foundry\rentave-local`; it must not be moved into the repo or pasted into chat. No application wallet key has been written to `.env.local`.
 
 ## Resume the setup gate on this Windows machine
 
@@ -46,14 +46,14 @@ If the staged downloads cannot finish, install Foundry v1.5.1 from the [official
 With the pinned tools installed, use Git Bash to run `make check`, or prepend the staged tool directories in PowerShell:
 
 ```powershell
-$tools = Join-Path $env:LOCALAPPDATA 'Temp\opencode\rent-vault-tools'
+$tools = Join-Path $env:LOCALAPPDATA 'Temp\opencode\rentave-tools'
 $env:Path = "$tools\bin;$tools\foundry-1.5.1\bin;$HOME\.foundry\bin;$tools\usr\bin;C:\Program Files\Git\usr\bin;$env:Path"
 $env:NEXT_TELEMETRY_DISABLED = '1'
 pnpm.cmd install --frozen-lockfile
 make.exe check
 ```
 
-The upstream baseline is the unmodified starter revision checked out in `%LOCALAPPDATA%\Temp\opencode\aevum-baseline-fd3a2aa8`. Run the same `pnpm install --frozen-lockfile` and `make check` there before the clean project checkout in `%LOCALAPPDATA%\Temp\opencode\rent-vault-clean-eb824d4a` (scaffold commit `eeb0c15`). Both checkouts already have the exact direct Solidity submodule revisions.
+The upstream baseline is the unmodified starter revision checked out in `%LOCALAPPDATA%\Temp\opencode\aevum-baseline-fd3a2aa8`. Run the same `pnpm install --frozen-lockfile` and `make check` there before the clean project checkout in `%LOCALAPPDATA%\Temp\opencode\rentave-clean-eb824d4a` (scaffold commit `eeb0c15`). Both checkouts already have the exact direct Solidity submodule revisions.
 
 ## Phase 1 implementation order
 
@@ -103,7 +103,7 @@ The upstream baseline is the unmodified starter revision checked out in `%LOCALA
 - [x] Redesigned the recorded demo: page header, a replay control with a progress bar, a numbered step list that appears one at a time, the refusal table, and a sticky rail with the final settlement and recorded details, plus a closing "why this matters" band. Verified at 1440/390/360 with all eleven steps shown (one h1, no heading skips, no overflow, 44 px targets).
 - [x] Redesigned the docs page: a page header with two actions, a four-stat strip, a sticky contents rail, numbered sections with hairline rules, a truthful limits list, contract cards instead of a wide table, and a proper FAQ disclosure list. Verified at 1440/390/360 (one h1, no heading skips, no overflow, 44 px targets).
 - [x] Final code gate: `pnpm typecheck` and the production `next build --webpack` pass with the Redis production store added; the Redis store was exercised against the real Upstash database (documents, event ordering, cursor, pending settlements) and its test keys were removed.
-- [x] Deployed the web app to Vercel (`https://rent-vault-psi.vercel.app`, project `rent-vault`, root `web`, Node 22) against the checked-in Aevum Testnet deployment with shared Upstash storage, and warmed the production event cache from the deploy block (131 chunks, 12 events, cursor at block 5222671).
-- [x] Production smoke test: landing, app, lease room (closed lease RV-0001), pay, invite, receipt, docs and demo return 200; `/api/events` serves the warm cache; `/api/auth/session` works; the relay rejects a foreign origin; browser audits at 1440/360 show no overflow, console errors or page errors, and the lease room resolves against the public RPC in about ten seconds.
+- [x] Deployed the web app to Vercel (`https://rentave-app.vercel.app`, project `rentave`, root `web`, Node 22) against the checked-in Aevum Testnet deployment with shared Upstash storage, and warmed the production event cache from the deploy block (131 chunks, 12 events, cursor at block 5222671).
+- [x] Production smoke test: landing, app, lease room (closed lease RA-0001), pay, invite, receipt, docs and demo return 200; `/api/events` serves the warm cache; `/api/auth/session` works; the relay rejects a foreign origin; browser audits at 1440/360 show no overflow, console errors or page errors, and the lease room resolves against the public RPC in about ten seconds.
 - [x] Fixed the keeper response: `syncEvents` returns `bigint` block numbers, which `Response.json` cannot serialize, so every keeper run answered 503. The summary now stringifies `from` and `through`; a production run returns 200 and advances the shared cursor.
 - [ ] Final consistency, accessibility, 360 px and Lighthouse pass.

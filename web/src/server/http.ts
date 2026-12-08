@@ -33,7 +33,7 @@ export function clientBucket(request: Request, trustedHeader?: string) {
 export function checkOrigin(request: Request, allowed: string, required = false) {
   const origin = request.headers.get("origin");
   requireApi(origin === allowed || (!required && !origin && request.headers.get("sec-fetch-site") !== "cross-site"),
-    403, "BAD_ORIGIN", "This request must come from the Rent Vault app.");
+    403, "BAD_ORIGIN", "This request must come from the Rentave app.");
 }
 
 export async function readJson(request: Request, maxBytes = 32_768): Promise<unknown> {

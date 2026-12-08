@@ -44,10 +44,10 @@ contract AevumTusd8ForkTest is Test {
 
     function setUp() public {
         assertEq(block.chainid, 44005, "run with make test-fork");
-        (tenant, tenantKey) = makeAddrAndKey("Rent Vault fork tenant");
-        landlord = makeAddr("Rent Vault fork landlord");
-        payout = makeAddr("Rent Vault fork payout");
-        relayer = makeAddr("Rent Vault fork relayer");
+        (tenant, tenantKey) = makeAddrAndKey("Rentave fork tenant");
+        landlord = makeAddr("Rentave fork landlord");
+        payout = makeAddr("Rentave fork payout");
+        relayer = makeAddr("Rentave fork relayer");
         ERC2771Forwarder forwarder = new ERC2771Forwarder("LeaseVaultForwarder");
         vault = new LeaseVault(TUSD8, address(forwarder));
         deal(address(TUSD8), tenant, 10e6);

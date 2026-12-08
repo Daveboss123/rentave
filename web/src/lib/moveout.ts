@@ -21,14 +21,14 @@ export function emptyChecklist(): ChecklistEntry[] {
 
 export function checklistHash(entries: ChecklistEntry[]): Hex {
   return keccak256(toHex(canonicalJson({
-    kind: "rent-vault-checklist-v1",
+    kind: "rentave-checklist-v1",
     entries: entries.map((entry) => ({ item: entry.item, ok: entry.ok, note: entry.note.trim() })),
   })));
 }
 
 export function deductionsHash(items: DeductionItem[], note: string): Hex {
   return keccak256(toHex(canonicalJson({
-    kind: "rent-vault-deductions-v1",
+    kind: "rentave-deductions-v1",
     note: note.trim(),
     items: items.map((item) => ({
       label: item.label.trim(),
@@ -43,7 +43,7 @@ export function deductionsTotal(items: DeductionItem[]): bigint {
 }
 
 /** P0 has no evidence upload. Keep the plain-language list in this browser so it can be copied to the other party. */
-const KEY = "rent-vault-moveout-lists";
+const KEY = "rentave-moveout-lists";
 
 export type SavedList = { leaseId: string; hash: Hex; label: string; body: string; savedAt: number };
 
