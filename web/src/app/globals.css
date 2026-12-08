@@ -695,7 +695,46 @@ select { appearance: none; background-image: none; }
   text-transform: uppercase;
   transform: rotate(-3deg);
   border-radius: 2px;
+  flex: none;
 }
+.stamp.reverted { border-color: var(--late); color: var(--late); }
+
+/* Receipt page: a printed slip beside the events it records. */
+.receipt-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.05fr);
+  gap: var(--space-7);
+  align-items: start;
+}
+.receipt-sheet {
+  background: var(--paper-raised);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-md);
+  padding: var(--space-5);
+  display: grid;
+  gap: var(--space-4);
+  min-width: 0;
+}
+.receipt-sheet .receipt { max-width: none; padding: var(--space-4) 0; }
+.receipt-sheet-head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-4); }
+.receipt-sheet-title { font-family: var(--sans); font-size: var(--text-md); font-weight: var(--weight-semibold); line-height: 1.3; }
+.receipt-row > span:last-child { min-width: 0; text-align: right; }
+.receipt-events { display: grid; gap: var(--space-4); min-width: 0; }
+.receipt-events h2 { font-size: var(--text-md); }
+.event-card {
+  border: 1px solid var(--rule);
+  border-top: 2px solid var(--ink);
+  border-radius: var(--radius-sm);
+  background: var(--paper-raised);
+  padding: var(--space-4) var(--space-5);
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.event-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-3); flex-wrap: wrap; }
+.event-head .event-title { font-size: var(--text-sm); }
+.event-head .event-meta { font-size: var(--text-xs); color: var(--ink-3); white-space: normal; text-align: right; }
+.event-card .ledger-row { padding: 8px 0; }
 
 /* ------------------------------------------------------------------ */
 /* Timeline / ledger / events / tables                                */
@@ -1391,6 +1430,7 @@ table.plain td.money { font-family: var(--mono); white-space: nowrap; text-align
   .wizard { grid-template-columns: 1fr; gap: var(--space-6); }
   .wizard-aside, .invite-side { position: static; }
   .invite-layout .invite-side { order: -1; }
+  .receipt-layout { grid-template-columns: 1fr; gap: var(--space-6); }
 }
 @media (max-width: 720px) {
   .section { padding: var(--space-8) 0; }
