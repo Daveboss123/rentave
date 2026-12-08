@@ -28,14 +28,14 @@ export default function Home() {
       <div className="shell">
         <section className="hero">
           <div className="hero-copy">
-            <span className="kicker">Aevum Testnet · tenancy reserve</span>
+            <span className="kicker">Monthly rent · Protected reserves · Verifiable rental history</span>
             <h1>Rent and the deposit, held to the same rules you signed.</h1>
             <p className="lede">
               One signature to move in. Rent goes straight to the landlord each month. The reserve stays in a
               contract both sides can see, and comes back when the lease closes.
             </p>
             <div className="hero-actions">
-              <Link className="button" href="/demo">Try the live demo</Link>
+              <Link className="button" href="/demo">See the recorded run</Link>
               <Link className="button secondary" href="#how">How it works</Link>
               <span className="small muted">No gas token needed for tenants.</span>
             </div>
@@ -45,7 +45,7 @@ export default function Home() {
             <div className="preview-top">
               <div>
                 <span className="preview-label">Sample lease · RA-0042</span>
-                <p className="preview-title">12 Alder Walk, Bristol</p>
+                <p className="preview-title">Two-bedroom apartment, Lagos</p>
               </div>
               <span className="badge">Sample</span>
             </div>
@@ -219,6 +219,10 @@ export default function Home() {
               <p className="small muted">
                 The contract has no admin key, no upgrade path and no pause switch. If the two sides disagree, the
                 contested amount is the only money that stays locked.
+              </p>
+              <p className="small muted">
+                The reserve is protection against a missed month, not insurance. It does not guarantee that every unpaid
+                month can be recovered, and it is not a substitute for tenancy law.
               </p>
             </div>
           </div>

@@ -16,7 +16,7 @@ export default function DocsPage() {
     <div className="shell docs-page">
       <header className="page-head">
         <div>
-          <span className="serial">How Rentave works</span>
+          <span className="serial">Monthly rent · Protected reserves · Verifiable rental history</span>
           <h1 className="page-title">A tenancy agreement with a reserve account inside it.</h1>
         </div>
         <div className="page-head-actions">
@@ -39,7 +39,7 @@ export default function DocsPage() {
         <div className="stat">
           <span className="stat-label">Reserve</span>
           <strong>1× to 3× rent</strong>
-          <span className="tiny muted">Held by the contract, not a wallet</span>
+          <span className="tiny muted">Held by the contract; protection, not insurance</span>
         </div>
         <div className="stat">
           <span className="stat-label">Lease actions</span>

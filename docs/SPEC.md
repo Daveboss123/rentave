@@ -39,7 +39,7 @@ In many African cities, tenants must pay one to two years of rent upfront becaus
 
 **Tagline options** (pick one): *"Rent, paid monthly. Protected both ways."* · *"A deposit that can't disappear."* · *"The lease that keeps its promises."*
 
-**What it is not:** it is not a lender (no interest, no one fronting the year), not an eviction system, and not a replacement for tenancy law. It is a payment-and-guarantee layer.
+**What it is not:** it is not a lender (no interest, no one fronting the year), not an eviction system, and not a replacement for tenancy law. It is a payment-and-protection layer.
 
 ---
 
@@ -109,11 +109,11 @@ In many African cities, tenants must pay one to two years of rent upfront becaus
 |---|---|---|
 | Rent lenders (pay landlord upfront, tenant repays with interest) | Tenant pays interest; platform carries default risk; upfront system survives | No lending, no interest. Landlord protection comes from a small tenant-funded reserve |
 | Paper deposit, informal agreements | No proof, no deadlines, disputes by reputation | Terms hash, deadlines and outcomes enforced by contract |
-| Bank standing orders | Landlord can't lock a guarantee; no deposit logic | Reserve and claim rules built in |
+| Bank standing orders | Landlord can't lock a reserve; no deposit logic | Reserve and claim rules built in |
 
 ### 5.2 Versus builds already visible in this hackathon (as of 5–6 Dec 2026)
 
-Public repositories show crowded clusters: AI-agent spend limits, invoices and payment links, payee-confirmation registries, generic escrow, payroll streams, subscriptions, and savings circles. Searches for rent, lease, tenancy and security-deposit products on Aevum found none, with two adjacent builds: one for installment invoices paid by multiple wallets, and one for private income proofs shown to landlords or lenders. Rentave differs by combining **monthly pay + reserve guarantee + evidence-based deposit settlement + payee lock + shareable rent record** in one lease lifecycle. This was checked on those dates and is not exhaustive; re-run a search just before submission.
+Public repositories show crowded clusters: AI-agent spend limits, invoices and payment links, payee-confirmation registries, generic escrow, payroll streams, subscriptions, and savings circles. Searches for rent, lease, tenancy and security-deposit products on Aevum found none, with two adjacent builds: one for installment invoices paid by multiple wallets, and one for private income proofs shown to landlords or lenders. Rentave differs by combining **monthly pay + protected reserve + evidence-backed deposit settlement + payee lock + shareable rent record** in one lease lifecycle. This was checked on those dates and is not exhaustive; re-run a search just before submission.
 
 ### 5.3 Why it fits QDay tech
 
@@ -911,7 +911,7 @@ Keep narration plain; show the real app, not slides.
 
 | Term | Meaning |
 |---|---|
-| **Reserve** | The small tenant-funded amount held by the vault as the landlord's guarantee and the tenant's deposit |
+| **Reserve** | The small tenant-funded amount held by the vault as protection against a missed month and the tenant's refundable deposit |
 | **Period** | One payment cycle (monthly in production) |
 | **Grace** | Time after a due date before the landlord may claim |
 | **Cure window** | Time the tenant has to restore the reserve after a claim |

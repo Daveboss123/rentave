@@ -11,10 +11,10 @@ export function SiteFooter() {
           <div className="footer-brand">
             <p className="wordmark" style={{ color: "var(--ink-inverse)", fontSize: "1.3rem" }}>Rentave</p>
             <p>
-              Rent and a refundable reserve, held to the same rules as the tenancy agreement. A small contract with
-              no admin key, no upgrade path and no pause switch.
+              Monthly rent. Protected reserves. Verifiable rental history. The reserve is a predefined buffer against a
+              missed month, not insurance, and it sits in a contract with no admin key, no upgrade path and no pause switch.
             </p>
-            <p className="footer-status">Built on Aevum Testnet</p>
+            <p className="footer-status">Built on Aevum Testnet · test tokens only</p>
           </div>
 
           <div className="footer-col">

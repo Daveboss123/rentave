@@ -165,7 +165,7 @@ export function InviteAccept({ id }: { id: string }) {
           <details className="faq-item">
             <summary>How the reserve works</summary>
             <div className="faq-body stack" style={{ gap: 8 }}>
-              <p>The reserve is held by the lease contract, not by the landlord. It is not rent.</p>
+              <p>The reserve is held by the lease contract, not by the landlord. It is not rent, not insurance and not a guarantee that every unpaid month is recovered.</p>
               <p>If you miss a month, the landlord may claim exactly one month from the reserve after the grace period. You can top it up during the cure window.</p>
               <p>At move-out the landlord proposes itemised deductions. You can accept or counter. Silence from the landlord returns the reserve to you; silence from you accepts the proposal. A dispute locks only the contested amount.</p>
               <p>If the two sides still disagree after the dispute timeout, the contested amount is split equally.</p>

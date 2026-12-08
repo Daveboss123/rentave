@@ -7,9 +7,9 @@ import { WalletProvider } from "@/lib/wallet";
 
 export const metadata: Metadata = {
   title: { default: "Rentave", template: "%s · Rentave" },
-  description: "Rent and a refundable reserve, held to the same rules as the tenancy agreement.",
+  description: "Monthly rent, protected reserves and a verifiable rental history. Rent goes to the landlord; the reserve stays in the lease vault.",
   metadataBase: new URL(process.env.APP_ORIGIN ?? "http://localhost:3000"),
-  openGraph: { title: "Rentave", description: "Rent and a refundable reserve, held to the same rules as the tenancy agreement.", type: "website" },
+  openGraph: { title: "Rentave", description: "Monthly rent. Protected reserves. Verifiable rental history.", type: "website" },
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {

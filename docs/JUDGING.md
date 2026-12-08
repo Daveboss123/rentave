@@ -9,5 +9,5 @@ Targets, not completed claims. Consult [DoraHacks](https://dorahacks.io/hackatho
 | Technical quality and platform integration | 15 | Aevum tUSD8 settlement, fork tests and proof of gasless actions |
 | Real-world utility | 15 | Show what changes for both tenant and landlord, with explicit limits |
 | Safety, trust and controls | 15 | Tests for caps, payee lock, deadlines and conservation of funds |
-| Demo | 10 | Live flow, explorer links, recorded verified run and submission video |
+| Demo | 10 | Recorded verified run with explorer links, a live testnet path and the submission video |
 | Documentation | 10 | Reproducible setup, architecture, workflows, limitations and exact deployed source |
