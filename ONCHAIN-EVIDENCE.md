@@ -13,6 +13,14 @@ Exact deployed source commit: `d7699f80e5a278f2432a09f82a9545e832c27c9b`. Build:
 
 Independently checked both receipts, runtime code, and the vault's immutable token and forwarder bindings over the Aevum HTTPS RPC.
 
+## Web app
+
+- **Live app:** <https://rentave-app.vercel.app>
+- **Recorded demo (replays the receipts below):** <https://rentave-app.vercel.app/demo>
+- **Source:** <https://github.com/Daveboss123/rentave> at web deployment commit `ad0c806cb6e7ae6b269cb7cd16f8307bfd10b907`
+
+The product and repository were renamed from Rent Vault to Rentave after the contracts were deployed. The contracts above still come from commit `d7699f80e5a278f2432a09f82a9545e832c27c9b`; their addresses, bytecode and deployment blocks did not change. The rename only affects off-chain names: site copy, document hash domains (`rentave-checklist-v1`, `rentave-deductions-v1`) and the shared storage namespace. The old Vercel project hostnames redirect to the canonical host.
+
 <!-- aevum-lifecycle:start -->
 
 ## Live lease lifecycle
@@ -38,6 +46,14 @@ Three two-minute rent periods. The tenant and landlord both had zero tQDAY befor
 | Confirm split and close lease | 5109870 | [Receipt](https://explorer-test.qday.info/tx/0xb785d58adf3a106905528f0b75d57673434b2d2778a5ebc30c06f3520e24be34) |
 
 The landlord received 0.30 tUSD8 in rent (including one reserve claim) and 0.05 tUSD8 in deductions. The tenant kept 0.15 tUSD8 after the settlement. The lease is **Closed** with zero reserve and zero contested funds.
+
+Every transaction above was re-checked over `https://rpc-test.qday.info` and returned status `0x1`. These are testnet receipts: they prove the transactions ran and what the contract emitted, not that the underlying tenancy was real.
+
+### Evidence limits
+
+- The move-out deduction hash commits to an itemised list. It proves the list has not changed; it does not prove the damage happened or that the amount is fair.
+- The list itself is not uploaded anywhere. It lives in the proposing browser and is shared by copying it, so a reader of the chain alone can verify the fingerprint but not the content.
+- The reserve covers at most the predefined target. It is protection against a missed month, not insurance, and it does not guarantee recovery of every unpaid month.
 
 ### Refusals on live state
 
