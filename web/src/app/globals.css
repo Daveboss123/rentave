@@ -1224,6 +1224,69 @@ table.plain td.money { font-family: var(--mono); white-space: nowrap; text-align
 .page-head-actions { display: flex; align-items: center; gap: var(--space-3); flex-wrap: wrap; justify-content: flex-end; }
 
 /* ------------------------------------------------------------------ */
+/* Docs                                                               */
+/* ------------------------------------------------------------------ */
+.docs-page { padding-top: var(--space-8); padding-bottom: var(--space-9); }
+.docs-layout {
+  display: grid;
+  grid-template-columns: 200px minmax(0, 1fr);
+  gap: var(--space-9);
+  align-items: start;
+  margin-top: var(--space-9);
+}
+.docs-nav {
+  position: sticky;
+  top: 88px;
+  display: grid;
+  gap: 2px;
+  border-left: 1px solid var(--rule);
+  padding-left: var(--space-4);
+}
+.docs-nav a {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 4px 0;
+  font-size: var(--text-sm);
+  line-height: var(--leading-sm);
+  color: var(--ink-2);
+  text-decoration: none;
+}
+.docs-nav a:hover { color: var(--ink); }
+.docs-body { display: grid; gap: var(--space-9); min-width: 0; }
+.docs-section { display: grid; gap: var(--space-4); scroll-margin-top: 96px; }
+.docs-section-head { display: grid; gap: var(--space-2); }
+.docs-section-head h2 { font-size: clamp(1.4rem, 2.4vw, var(--text-lg)); max-width: 26ch; }
+.docs-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--rule);
+}
+.docs-list li {
+  padding: var(--space-3) 0;
+  border-bottom: 1px solid var(--rule);
+  font-size: var(--text-sm);
+  line-height: var(--leading-sm);
+  color: var(--ink-2);
+  max-width: 72ch;
+}
+.docs-contracts { display: grid; gap: var(--space-3); }
+.docs-contract {
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-sm);
+  background: var(--paper-raised);
+  padding: var(--space-4) var(--space-5);
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.docs-contract-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-3); flex-wrap: wrap; }
+.docs-contract-head strong { font-size: var(--text-sm); font-weight: var(--weight-semibold); }
+.docs-contract-head a { color: var(--accent); text-decoration: none; }
+.docs-contract-head a:hover { text-decoration: underline; }
+
+/* ------------------------------------------------------------------ */
 /* Skeletons, empty, error, success                                   */
 /* ------------------------------------------------------------------ */
 .skeleton {
@@ -1449,6 +1512,9 @@ table.plain td.money { font-family: var(--mono); white-space: nowrap; text-align
   .wizard-aside, .invite-side { position: static; }
   .invite-layout .invite-side { order: -1; }
   .receipt-layout { grid-template-columns: 1fr; gap: var(--space-6); }
+  .docs-layout { grid-template-columns: 1fr; gap: var(--space-7); margin-top: var(--space-8); }
+  .docs-nav { position: static; display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-4); border-left: 0; padding-left: 0; border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); padding: var(--space-2) 0; }
+  .docs-nav .serial { width: 100%; padding: var(--space-1) 0; }
 }
 @media (max-width: 720px) {
   .section { padding: var(--space-8) 0; }

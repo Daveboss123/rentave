@@ -5,34 +5,73 @@ const explorer = "https://explorer-test.qday.info";
 
 export const metadata = { title: "How it works" };
 
+const CONTRACTS = [
+  { name: "LeaseVault", address: aevumDeployment.vault.address, foot: `Deployed at block ${String(aevumDeployment.deployBlock)}` },
+  { name: "ERC2771Forwarder", address: aevumDeployment.forwarder.address, foot: "Deployed at block 5105126" },
+  { name: "tUSD8", address: TUSD8_ADDRESS, foot: "Test token, 6 decimals" },
+];
+
 export default function DocsPage() {
   return (
-    <div className="shell">
-      <header className="section" style={{ paddingBottom: 24 }}>
-        <div className="section-head">
+    <div className="shell docs-page">
+      <header className="page-head">
+        <div>
           <span className="serial">How Rent Vault works</span>
-          <h1 style={{ fontSize: "clamp(2.4rem, 6vw, 4.6rem)" }}>A tenancy agreement with a reserve account inside it.</h1>
-          <p className="lede">
-            Rent Vault is a small, non-upgradeable contract on Aevum Testnet. It holds a refundable reserve, forwards
-            each month&apos;s rent to the landlord, and gives both sides timed steps when a lease ends.
-          </p>
+          <h1 className="page-title">A tenancy agreement with a reserve account inside it.</h1>
+        </div>
+        <div className="page-head-actions">
+          <Link className="button secondary small" href="/demo">Recorded demo</Link>
+          <Link className="button small" href="/app">Open the app</Link>
         </div>
       </header>
 
-      <div className="split">
-        <aside className="aside-note" aria-label="On this page">
-          <span className="serial">Contents</span>
-          <p><a href="#rules">The vault rules</a></p>
-          <p><a href="#moveout">Move-out and disputes</a></p>
-          <p><a href="#limits">Honest limits</a></p>
-          <p><a href="#contracts">Contracts and source</a></p>
-          <p><a href="#faq">Questions</a></p>
-        </aside>
+      <p className="lede">
+        Rent Vault is a small, non-upgradeable contract on Aevum Testnet. It holds a refundable reserve, forwards
+        each month&apos;s rent to the landlord, and gives both sides timed steps when a lease ends.
+      </p>
 
-        <div className="stack-lg">
-          <section id="rules" className="stack" style={{ gap: 14 }}>
-            <h2>The vault rules</h2>
-            <p className="muted">These are the rules the contract enforces, not a policy that an operator can change.</p>
+      <div className="stat-strip" aria-label="At a glance">
+        <div className="stat">
+          <span className="stat-label">Rent</span>
+          <strong>Never held</strong>
+          <span className="tiny muted">Forwarded in the same transaction</span>
+        </div>
+        <div className="stat">
+          <span className="stat-label">Reserve</span>
+          <strong>1× to 3× rent</strong>
+          <span className="tiny muted">Held by the contract, not a wallet</span>
+        </div>
+        <div className="stat">
+          <span className="stat-label">Lease actions</span>
+          <strong>Paid by the relayer</strong>
+          <span className="tiny muted">Parties sign, they do not send gas</span>
+        </div>
+        <div className="stat">
+          <span className="stat-label">Admin keys</span>
+          <strong>None</strong>
+          <span className="tiny muted">No owner, proxy or pause switch</span>
+        </div>
+      </div>
+
+      <div className="docs-layout">
+        <nav className="docs-nav" aria-label="On this page">
+          <span className="serial">Contents</span>
+          <a href="#rules">The vault rules</a>
+          <a href="#moveout">Move-out and disputes</a>
+          <a href="#limits">Honest limits</a>
+          <a href="#contracts">Contracts and source</a>
+          <a href="#faq">Questions</a>
+        </nav>
+
+        <div className="docs-body">
+          <section id="rules" className="docs-section" aria-labelledby="rules-heading">
+            <div className="docs-section-head">
+              <span className="serial">01 · Rules</span>
+              <h2 id="rules-heading">The vault rules</h2>
+            </div>
+            <p className="lede">
+              These are the rules the contract enforces, not a policy that an operator can change.
+            </p>
             <div className="ledger">
               <div className="ledger-row"><span className="label">Rent never sits in the vault</span><span className="value">Forwarded in the same transaction</span></div>
               <div className="ledger-row"><span className="label">A period settles once</span><span className="value">Paid, or covered from reserve</span></div>
@@ -49,14 +88,17 @@ export default function DocsPage() {
             </p>
           </section>
 
-          <section id="moveout" className="stack" style={{ gap: 14 }}>
-            <h2>Move-out and disputes</h2>
-            <p className="muted">
+          <section id="moveout" className="docs-section" aria-labelledby="moveout-heading">
+            <div className="docs-section-head">
+              <span className="serial">02 · Ending a lease</span>
+              <h2 id="moveout-heading">Move-out and disputes</h2>
+            </div>
+            <p className="lede">
               The landlord starts move-out and proposes itemised deductions against the reserve. The tenant can accept,
               or counter with a lower amount. If the tenant counters, the uncontested part is released immediately and
               only the difference stays in the vault.
             </p>
-            <p className="muted">
+            <p className="lede">
               If the tenant stays silent past the response window, the proposal becomes final. If the landlord stays
               silent after move-out, the tenant can release the reserve. If the two sides still disagree after the hard
               timeout, the disputed amount is split equally. Every one of these steps is permissionless: the keeper is
@@ -64,12 +106,15 @@ export default function DocsPage() {
             </p>
           </section>
 
-          <section id="limits" className="stack" style={{ gap: 14 }}>
-            <h2>Honest limits</h2>
+          <section id="limits" className="docs-section" aria-labelledby="limits-heading">
+            <div className="docs-section-head">
+              <span className="serial">03 · What it is not</span>
+              <h2 id="limits-heading">Honest limits</h2>
+            </div>
             <div className="notice warn">
               <p><strong>Not audited.</strong> This is testnet software written for a builder challenge. Do not use it with real money.</p>
             </div>
-            <ul className="stack" style={{ gap: 8, paddingLeft: 20 }}>
+            <ul className="docs-list">
               <li>The token is tUSD8 on Aevum Testnet. Test tokens only; no real money moves.</li>
               <li>The contract has no admin key, no upgrade path and no pause switch. A bug cannot be patched in place.</li>
               <li>Tokens sent directly to the vault by mistake are not recoverable. There is deliberately no rescue function.</li>
@@ -79,17 +124,22 @@ export default function DocsPage() {
             </ul>
           </section>
 
-          <section id="contracts" className="stack" style={{ gap: 14 }}>
-            <h2>Contracts and source</h2>
-            <div className="table-wrap">
-              <table className="plain">
-                <thead><tr><th>Contract</th><th>Address</th><th>Deployed at block</th></tr></thead>
-                <tbody>
-                  <tr><td>LeaseVault</td><td className="mono"><a href={`${explorer}/address/${aevumDeployment.vault.address}`} target="_blank" rel="noreferrer">{aevumDeployment.vault.address}</a></td><td className="money">{String(aevumDeployment.deployBlock)}</td></tr>
-                  <tr><td>ERC2771Forwarder</td><td className="mono"><a href={`${explorer}/address/${aevumDeployment.forwarder.address}`} target="_blank" rel="noreferrer">{aevumDeployment.forwarder.address}</a></td><td className="money">5105126</td></tr>
-                  <tr><td>tUSD8</td><td className="mono"><a href={`${explorer}/address/${TUSD8_ADDRESS}`} target="_blank" rel="noreferrer">{TUSD8_ADDRESS}</a></td><td className="money">Token</td></tr>
-                </tbody>
-              </table>
+          <section id="contracts" className="docs-section" aria-labelledby="contracts-heading">
+            <div className="docs-section-head">
+              <span className="serial">04 · On chain</span>
+              <h2 id="contracts-heading">Contracts and source</h2>
+            </div>
+            <div className="docs-contracts">
+              {CONTRACTS.map((contract) => (
+                <div className="docs-contract" key={contract.name}>
+                  <div className="docs-contract-head">
+                    <strong>{contract.name}</strong>
+                    <a className="tiny" href={`${explorer}/address/${contract.address}`} target="_blank" rel="noreferrer">View in explorer</a>
+                  </div>
+                  <span className="mono tiny">{contract.address}</span>
+                  <span className="tiny muted">{contract.foot}</span>
+                </div>
+              ))}
             </div>
             <p className="small muted">
               Chain 44005. Solidity 0.8.24, Shanghai EVM, OpenZeppelin Contracts 5.1.0. Source is in the repository under
@@ -98,33 +148,39 @@ export default function DocsPage() {
             </p>
           </section>
 
-          <section id="faq" className="stack" style={{ gap: 14 }}>
-            <h2>Questions</h2>
-            <details>
-              <summary><strong>Do I need gas?</strong></summary>
-              <p className="muted" style={{ marginTop: 8 }}>No. The tenant signs a payment authorisation or an action request. The relayer pays the network fee. The landlord does the same for their actions.</p>
-            </details>
-            <details>
-              <summary><strong>Where does the reserve live?</strong></summary>
-              <p className="muted" style={{ marginTop: 8 }}>In the LeaseVault contract, not in a wallet. The lease page shows the exact amount held and the target. A closed lease holds zero.</p>
-            </details>
-            <details>
-              <summary><strong>What happens if the landlord does not return the reserve?</strong></summary>
-              <p className="muted" style={{ marginTop: 8 }}>The tenant can release the reserve if the landlord stays silent after move-out. If there is a dispute, the hard timeout splits the disputed amount equally.</p>
-            </details>
-            <details>
-              <summary><strong>Can the operator change the rules?</strong></summary>
-              <p className="muted" style={{ marginTop: 8 }}>No. There is no owner, proxy or pause function. A new version would need a new deployment and a new lease.</p>
-            </details>
-            <details>
-              <summary><strong>What is the invite key?</strong></summary>
-              <p className="muted" style={{ marginTop: 8 }}>A private key created for one invitation. It stays in the URL fragment, never reaches the server, and signs a claim that is bound to the tenant&apos;s address.</p>
-            </details>
+          <section id="faq" className="docs-section" aria-labelledby="faq-heading">
+            <div className="docs-section-head">
+              <span className="serial">05 · Questions</span>
+              <h2 id="faq-heading">Questions</h2>
+            </div>
+            <div className="faq">
+              <details className="faq-item">
+                <summary>Do I need gas?</summary>
+                <div className="faq-body">No. The tenant signs a payment authorisation or an action request. The relayer pays the network fee. The landlord does the same for their actions.</div>
+              </details>
+              <details className="faq-item">
+                <summary>Where does the reserve live?</summary>
+                <div className="faq-body">In the LeaseVault contract, not in a wallet. The lease page shows the exact amount held and the target. A closed lease holds zero.</div>
+              </details>
+              <details className="faq-item">
+                <summary>What happens if the landlord does not return the reserve?</summary>
+                <div className="faq-body">The tenant can release the reserve if the landlord stays silent after move-out. If there is a dispute, the hard timeout splits the disputed amount equally.</div>
+              </details>
+              <details className="faq-item">
+                <summary>Can the operator change the rules?</summary>
+                <div className="faq-body">No. There is no owner, proxy or pause function. A new version would need a new deployment and a new lease.</div>
+              </details>
+              <details className="faq-item">
+                <summary>What is the invite key?</summary>
+                <div className="faq-body">A private key created for one invitation. It stays in the URL fragment, never reaches the server, and signs a claim that is bound to the tenant&apos;s address.</div>
+              </details>
+            </div>
           </section>
 
-          <div className="row">
+          <div className="wizard-foot">
             <Link className="button" href="/app">Open the app</Link>
             <Link className="button secondary" href="/demo">See the recorded run</Link>
+            <span className="foot-hint">Testnet software, not audited. Test tokens only.</span>
           </div>
         </div>
       </div>
