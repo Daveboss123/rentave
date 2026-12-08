@@ -3,78 +3,61 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
-import { WalletButton } from "./wallet-button";
+import { BrandLogo } from "./brand-logo";
+import { UiIcon } from "./ui-icon";
 
 const LINKS = [
   { href: "/#how", label: "How it works" },
   { href: "/#landlords", label: "For landlords" },
   { href: "/#tenants", label: "For tenants" },
-  { href: "/demo", label: "Recorded demo" },
+  { href: "/demo", label: "Demo" },
+  { href: "/docs", label: "Docs" },
 ];
 
 export function SiteHeader() {
   const pathname = usePathname() ?? "/";
-  const appRoute = pathname === "/app" || pathname.startsWith("/app/");
-  const [open, setOpen] = useState(false);
+  const [menuPath, setMenuPath] = useState<string | null>(null);
+  const open = menuPath === pathname;
+  if (pathname === "/app" || pathname.startsWith("/app/")) return null;
 
   return (
-    <header className="site-header">
-      <div className="shell header-inner">
-        <Link className="wordmark" href={appRoute ? "/app" : "/"} onClick={() => setOpen(false)}>
-          Rentave <span>RA</span>
-        </Link>
-
+    <header className="site-header" onKeyDown={(event) => {
+      if (event.key === "Escape" && open) {
+        setMenuPath(null);
+        event.currentTarget.querySelector<HTMLButtonElement>(".menu-toggle")?.focus();
+      }
+    }}>
+      <div className="shell-wide header-inner" onClick={(event) => {
+        if (open && event.target instanceof Element && event.target.closest("a")) setMenuPath(null);
+      }}>
+        <BrandLogo />
         <nav className="site-nav" aria-label="Main">
-          {appRoute ? (
-            <Link href="/docs">Docs</Link>
-          ) : (
-            <>
-              {LINKS.map((link) => (
-                <Link key={link.href} href={link.href}>{link.label}</Link>
-              ))}
-              <Link href="/docs">Docs</Link>
-            </>
-          )}
+          {LINKS.map((link) => (
+            <Link key={link.href} href={link.href} aria-current={pathname === link.href ? "page" : undefined}>{link.label}</Link>
+          ))}
         </nav>
 
         <div className="header-actions">
-          <span className="testnet-badge" title="Test tokens only. No real money moves.">
-            Testnet
-          </span>
-          {!appRoute && <Link className="button secondary small nav-open" href="/app">Open app</Link>}
-          <WalletButton compact />
+          <Link className="button small nav-open" href="/app">Open app <UiIcon name="arrowUpRight" size={16} /></Link>
           <button
             className="menu-toggle"
             type="button"
             aria-label={open ? "Close menu" : "Open menu"}
             aria-expanded={open}
             aria-controls="mobile-menu"
-            onClick={() => setOpen((value) => !value)}
+            onClick={() => setMenuPath(open ? null : pathname)}
           >
-            <span aria-hidden="true" />
+            <UiIcon name={open ? "close" : "menu"} />
           </button>
         </div>
       </div>
 
-      {open && (
-        <div className="mobile-menu" id="mobile-menu">
-          {appRoute ? (
-            <Link href="/docs" onClick={() => setOpen(false)}>Docs</Link>
-          ) : (
-            <>
-              {LINKS.map((link) => (
-                <Link key={link.href} href={link.href} onClick={() => setOpen(false)}>{link.label}</Link>
-              ))}
-              <Link href="/docs" onClick={() => setOpen(false)}>Docs</Link>
-              <Link href="/app" onClick={() => setOpen(false)}>Open app</Link>
-            </>
-          )}
-          <div className="mobile-menu-foot">
-            <span className="testnet-badge" title="Test tokens only. No real money moves.">Testnet</span>
-            <span className="tiny muted">Test tokens only. No real money moves.</span>
-          </div>
-        </div>
-      )}
+      <nav className="mobile-menu" id="mobile-menu" aria-label="Main menu" hidden={!open}>
+        {LINKS.map((link) => (
+          <Link key={link.href} href={link.href} onClick={() => setMenuPath(null)}>{link.label}</Link>
+        ))}
+        <div className="mobile-menu-foot"><span className="testnet-badge">Aevum Testnet</span> Test tokens only</div>
+      </nav>
     </header>
   );
 }

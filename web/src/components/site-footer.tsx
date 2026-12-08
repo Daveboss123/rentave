@@ -1,20 +1,18 @@
 import Link from "next/link";
 import { aevumDeployment } from "@aevum-kit/aevum";
+import { BrandLogo } from "./brand-logo";
 
 const explorer = "https://explorer-test.qday.info";
 
 export function SiteFooter() {
   return (
     <footer className="site-footer">
-      <div className="shell">
+      <div className="shell-wide">
         <div className="footer-grid">
           <div className="footer-brand">
-            <p className="wordmark" style={{ color: "var(--ink-inverse)", fontSize: "1.3rem" }}>Rentave</p>
-            <p>
-              Monthly rent. Protected reserves. Verifiable rental history. The reserve is a predefined buffer against a
-              missed month, not insurance, and it sits in a contract with no admin key, no upgrade path and no pause switch.
-            </p>
-            <p className="footer-status">Built on Aevum Testnet · test tokens only</p>
+            <BrandLogo wordmark />
+            <p>Monthly rent. Protected reserves. Verifiable rental history.</p>
+            <p className="footer-status">Built on Aevum Testnet</p>
           </div>
 
           <div className="footer-col">
@@ -31,7 +29,7 @@ export function SiteFooter() {
             <Link href="/docs">Read the rules</Link>
             <Link href="/docs#rules">The vault rules</Link>
             <Link href="/docs#limits">Honest limits</Link>
-            <Link href="/docs#questions">Questions</Link>
+            <Link href="/docs#faq">Questions</Link>
             <Link href="/docs#contracts">Contracts and source</Link>
           </div>
 
@@ -45,17 +43,15 @@ export function SiteFooter() {
         </div>
 
         <p className="footer-legal">
-          Unaudited testnet software. Not legal or financial advice. Test tokens have no value. Rentave is built
-          for the Aevum Builder Challenge; it is not a regulated tenancy-deposit scheme. The on-chain terms hash and
-          the contract are the source of truth.
+          Unaudited software for the Aevum Builder Challenge. Test tokens have no value. The reserve is not insurance
+          or a regulated tenancy-deposit scheme. Not legal or financial advice.
         </p>
 
         <div className="footer-bottom">
-          <span>Rentave · Aevum Testnet · 2026</span>
-          <span>Solidity 0.8.24 · Shanghai EVM · OpenZeppelin 5.1.0</span>
+          <span>Rentave © 2026</span>
+          <a href="https://github.com/Daveboss123/rentave" target="_blank" rel="noreferrer">Source on GitHub</a>
         </div>
 
-        <p className="footer-wordmark" aria-hidden="true">Rentave</p>
       </div>
     </footer>
   );

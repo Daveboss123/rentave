@@ -14,10 +14,10 @@ const CONTRACTS = [
 export default function DocsPage() {
   return (
     <div className="shell docs-page">
-      <header className="page-head">
+      <header className="page-head docs-heading">
         <div>
-          <span className="serial">Monthly rent · Protected reserves · Verifiable rental history</span>
-          <h1 className="page-title">A tenancy agreement with a reserve account inside it.</h1>
+          <span className="serial">Rentave documentation</span>
+          <h1 className="page-title">How Rentave works</h1>
         </div>
         <div className="page-head-actions">
           <Link className="button secondary small" href="/demo">Recorded demo</Link>

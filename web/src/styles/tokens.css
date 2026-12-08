@@ -1,41 +1,43 @@
-/* Rentave design tokens — the single source of visual values.
-   Every colour, size, space and radius in the app should come from here. */
+/* Rentave: the uploaded forest-and-gold mark, on a mineral white palette. */
 
 :root {
-  /* ---- Colour: warm paper + ink ---- */
-  --paper: #f6f1e7;
-  --paper-raised: #fbf7ef;
-  --paper-sunken: #ede5d6;
-  --ink: #17140f;
-  --ink-2: #4a443b;
-  --ink-3: #6b6357;
-  --ink-inverse: #f6f1e7;
-  --ink-inverse-2: #c9c2b4;
-  --rule: #d8cfbd;
-  --rule-soft: #e6ddcb;
-  --rule-strong: #17140f;
-  --on-dark-rule: rgba(246, 241, 231, 0.18);
-  --on-dark-rule-strong: rgba(246, 241, 231, 0.34);
+  --paper: #fafbf8;
+  --paper-raised: #fff;
+  --paper-sunken: #eef1eb;
+  --ink: #171d19;
+  --ink-2: #47534a;
+  --ink-3: #5d685f;
+  --ink-inverse: #fffefa;
+  --ink-inverse-2: #c5d6cc;
+  --rule: #dce2da;
+  --rule-soft: #e9ede7;
+  --rule-strong: #b9c3b9;
+  --on-dark-rule: rgb(226 239 231 / 18%);
+  --on-dark-rule-strong: rgb(226 239 231 / 38%);
 
-  /* ---- Accent: one deep green ---- */
-  --accent: #174a3a;
-  --accent-hover: #0f3a2d;
-  --accent-ink: #f6f1e7;
-  --accent-soft: #dce6de;
-  --accent-soft-2: #eaf0ea;
+  --forest: #073824;
+  --forest-deep: #062c1d;
+  --accent: #124f36;
+  --accent-hover: #0a3a27;
+  --accent-ink: #fffefa;
+  --accent-soft: #dce9df;
+  --accent-soft-2: #edf5ee;
+  --gold: #e4b952;
+  --gold-hover: #efc864;
+  --gold-soft: #faf0d8;
+  --gold-ink: #3c2b0c;
 
   /* ---- Status: only for status ---- */
-  --paid: #2f6b4f;
-  --paid-soft: #dfeae2;
-  --due: #8a5a12;
-  --due-soft: #f1e6cf;
-  --late: #a33a2b;
-  --late-soft: #f2ded9;
-  --neutral: #6b6357;
-  --neutral-soft: #e9e2d5;
+  --paid: #246242;
+  --paid-soft: #e8f3e9;
+  --due: #735017;
+  --due-soft: #fbf1d9;
+  --late: #9e3227;
+  --late-soft: #f9e8e5;
+  --neutral: #5d685f;
+  --neutral-soft: #eef1eb;
 
   /* ---- Typography ---- */
-  --serif: "Fraunces", Georgia, "Times New Roman", serif;
   --sans: "Instrument Sans", "Segoe UI", system-ui, sans-serif;
   --mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", monospace;
 
@@ -51,13 +53,13 @@
 
   --leading-xs: 1.33;
   --leading-sm: 1.43;
-  --leading-base: 1.625;
+  --leading-base: 1.55;
   --leading-md: 1.55;
   --leading-lg: 1.25;
   --leading-xl: 1.125;
   --leading-2xl: 1.04;
-  --leading-3xl: 0.97;
-  --leading-4xl: 0.95;
+  --leading-3xl: 1.01;
+  --leading-4xl: 1.01;
 
   --tracking-tight: -0.02em;
   --tracking-tighter: -0.03em;
@@ -83,20 +85,21 @@
 
   /* ---- Layout ---- */
   --container-reading: 720px;
-  --container-content: 1120px;
-  --container-wide: 1280px;
-  --gutter: 24px;
+  --container-content: 1160px;
+  --container-wide: 1320px;
+  --gutter: clamp(24px, 3.3vw, 48px);
   --gutter-mobile: 16px;
   --grid-gap: 24px;
 
   /* ---- Radii ---- */
-  --radius-sm: 4px;
-  --radius-md: 10px;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
   --radius-round: 999px;
 
   /* ---- Elevation (used sparingly) ---- */
-  --shadow-sheet: 0 24px 60px -20px rgba(23, 20, 15, 0.35);
-  --shadow-pop: 0 8px 24px -12px rgba(23, 20, 15, 0.28);
+  --shadow-sheet: 0 20px 56px -20px rgb(12 24 17 / 30%);
+  --shadow-pop: 0 8px 24px -12px rgb(12 24 17 / 24%);
 
   /* ---- Motion ---- */
   --ease: cubic-bezier(0.2, 0.7, 0.2, 1);

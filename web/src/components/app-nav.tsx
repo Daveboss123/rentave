@@ -2,33 +2,40 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { UiIcon, type IconName } from "./ui-icon";
 
-const ITEMS = [
+const ITEMS: { href: string; label: string; icon: IconName; match: (path: string) => boolean }[] = [
   {
     href: "/app",
     label: "Leases",
+    icon: "grid",
     match: (path: string) => path === "/app" || (path.startsWith("/app/leases/") && path !== "/app/leases/new") || path.startsWith("/app/receipts/"),
   },
-  { href: "/app/leases/new", label: "New lease", match: (path: string) => path === "/app/leases/new" },
-  { href: "/app/settings", label: "Settings", match: (path: string) => path === "/app/settings" },
+  { href: "/app/leases/new", label: "New lease", icon: "plus", match: (path) => path === "/app/leases/new" },
+  { href: "/app/settings", label: "Settings", icon: "settings", match: (path) => path === "/app/settings" },
 ];
 
 export function AppNav() {
   const pathname = usePathname() ?? "/app";
 
   return (
-    <nav className="app-nav" aria-label="Lease workspace">
-      <div className="shell app-nav-inner">
+    <aside className="workspace-sidebar">
+      <nav className="workspace-nav" aria-label="Lease workspace">
+        <p className="workspace-nav-label">Workspace</p>
         {ITEMS.map((item) => {
           const active = item.match(pathname);
           return (
             <Link key={item.href} href={item.href} aria-current={active ? "page" : undefined} data-active={active}>
-              {item.label}
+              <UiIcon name={item.icon} /> {item.label}
             </Link>
           );
         })}
-        <span className="app-nav-note">Aevum Testnet · 44005</span>
-      </div>
-    </nav>
+        <p className="workspace-nav-label workspace-resources">Resources</p>
+        <Link href="/demo" className="workspace-demo-link"><UiIcon name="play" /> Recorded demo</Link>
+        <Link href="/docs"><UiIcon name="document" /> Docs</Link>
+        <span className="workspace-mobile-note" title="Aevum Testnet. Test tokens only.">Testnet</span>
+      </nav>
+      <div className="workspace-sidebar-foot"><i aria-hidden="true" /><div><strong>Aevum Testnet</strong><small>Test tokens only</small></div></div>
+    </aside>
   );
 }

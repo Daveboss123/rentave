@@ -7,7 +7,9 @@ import { formatDate, formatUsd, shortAddress } from "@/lib/format";
 import { nextAction, roleOf, statusLabel, statusTone, type NextAction, type Role } from "@/lib/lease-view";
 import { useSession } from "@/lib/session";
 import { useWallet } from "@/lib/wallet";
+import { LeasePlan } from "./lease-plan";
 import { StatusChip } from "./lease-parts";
+import { UiIcon } from "./ui-icon";
 
 type Row = { id: bigint; lease: Lease; periods: PeriodView[]; action: NextAction; role: Role };
 type State = { loading: boolean; error: string | null; rows: Row[]; now: bigint; balance: bigint | null };
@@ -59,21 +61,29 @@ export function Dashboard() {
 
   if (!wallet.address) {
     return (
-      <div className="shell app-page">
-        <header className="page-head">
-          <div><h1 className="page-title">Your leases</h1></div>
-        </header>
-        <div className="empty">
-          <h2>Connect a wallet to see your leases.</h2>
-          <p>Any standard browser wallet works on Aevum Testnet. Reading the chain is free, and tenants never need tQDAY for rent or the reserve.</p>
-          <div className="row">
-            <button className="button" onClick={() => void wallet.connect()} disabled={wallet.busy}>
-              {wallet.busy ? "Connecting…" : "Connect wallet"}
+      <div className="shell app-page dashboard">
+        <DashboardHeading />
+        <section className="dashboard-connect" aria-labelledby="connect-heading">
+          <div className="dashboard-connect-copy">
+            <span className="dashboard-icon"><UiIcon name="wallet" /></span>
+            <h2 id="connect-heading">Connect your wallet</h2>
+            <p>Use a browser wallet to find the leases you’ve joined or created. You won’t need a gas token to sign lease actions.</p>
+            <button className="button gold" onClick={() => void wallet.connect()} disabled={wallet.busy}>
+              {wallet.busy ? "Connecting…" : "Connect wallet"} <UiIcon name="arrowRight" size={16} />
             </button>
-            <Link className="button secondary" href="/demo">See the recorded run</Link>
+            {wallet.error && <div className="error-box" role="alert">{wallet.error}</div>}
+            <small>Aevum Testnet · Test tokens only</small>
           </div>
-          {wallet.error && <div className="error-box" role="alert">{wallet.error}</div>}
-        </div>
+          <div className="dashboard-demo">
+            <LeasePlan className="dashboard-plan" />
+            <div className="dashboard-demo-content">
+              <span className="network-label"><i aria-hidden="true" /> Recorded testnet demo</span>
+              <h2>A lease in Lagos</h2>
+              <p>Follow Chidi and Amaka through rent, a reserve claim and move-out. No wallet needed.</p>
+              <Link className="button on-dark secondary" href="/demo"><UiIcon name="play" size={16} /> Watch the demo</Link>
+            </div>
+          </div>
+        </section>
       </div>
     );
   }
@@ -86,32 +96,26 @@ export function Dashboard() {
   const nextDue = active
     .flatMap((row) => row.periods.filter((period) => period.state === "due" || period.state === "overdue" || period.state === "upcoming"))
     .sort((a, b) => Number(a.due - b.due))[0] ?? null;
+  const initialLoad = !state.rows.length && (state.loading || (!state.now && !state.error));
 
   return (
-    <div className="shell app-page">
-      <header className="page-head">
-        <div><h1 className="page-title">Your leases</h1></div>
-        <div className="page-head-actions">
-          <Link className="button secondary" href="/app/settings">Settings</Link>
-          <Link className="button" href="/app/leases/new">New lease</Link>
-        </div>
-      </header>
+    <div className="shell app-page dashboard">
+      <DashboardHeading connected />
 
       <div className="dash-meta">
-        <span className="mono tiny">Wallet {shortAddress(wallet.address)}</span>
-        <span className="mono tiny">Balance {state.balance !== null ? `${formatUsd(state.balance)} tUSD8` : "—"}</span>
-        <span className="mono tiny">{state.now ? `Chain time ${formatDate(state.now)}` : "Reading Aevum…"}</span>
-        <button className="button ghost small" onClick={() => void load()} disabled={state.loading}>
-          {state.loading ? "Refreshing…" : "Refresh"}
+        <span><UiIcon name="wallet" size={16} /> <span className="mono">{shortAddress(wallet.address)}</span></span>
+        <span>Balance <strong>{state.balance !== null ? `${formatUsd(state.balance)} tUSD8` : "—"}</strong></span>
+        <span>{state.now ? `Chain time ${formatDate(state.now)}` : state.error ? "Chain unavailable" : "Reading Aevum…"}</span>
+        <button className="button secondary small" onClick={() => void load()} disabled={state.loading}>
+          <UiIcon name="refresh" size={16} /> {state.loading ? "Refreshing…" : "Refresh"}
         </button>
       </div>
 
       {session.address !== wallet.address && !session.loading && (
-        <div className="notice" style={{ marginTop: "var(--space-4)" }}>
-          <div className="between">
-            <span>Sign in once to save lease documents and share a rent record. Reading the chain does not need a sign-in.</span>
-            <button className="button secondary small" onClick={() => void session.signIn().catch(() => undefined)}>Sign in</button>
-          </div>
+        <div className="notice dashboard-session">
+          <UiIcon name="lock" />
+          <p><strong>Sign in to save documents</strong> You can view leases without signing in. A wallet signature lets you save lease documents and share a rent record.</p>
+          <button className="button secondary small" onClick={() => void session.signIn().catch(() => undefined)}>Sign in</button>
         </div>
       )}
       {session.error && <div className="error-box" role="alert" style={{ marginTop: "var(--space-4)" }}>{session.error}</div>}
@@ -122,8 +126,8 @@ export function Dashboard() {
         </div>
       )}
 
-      {!!active.length && (
-        <div className="stat-strip" style={{ marginTop: "var(--space-5)" }}>
+      {!initialLoad && !state.error && (
+        <div className="stat-strip dashboard-stats" aria-label="Active lease totals">
           <div className="stat"><span className="stat-label">Active leases</span><span className="stat-value">{active.length}</span></div>
           <div className="stat"><span className="stat-label">Monthly rent</span><span className="stat-value">{formatUsd(monthly)}</span></div>
           <div className="stat"><span className="stat-label">Reserve held</span><span className="stat-value">{formatUsd(held)}<span className="stat-sub"> of {formatUsd(target)}</span></span></div>
@@ -131,26 +135,26 @@ export function Dashboard() {
         </div>
       )}
 
-      {state.loading && !state.rows.length && (
-        <div className="stack" aria-busy="true" aria-live="polite" style={{ marginTop: "var(--space-6)" }}>
-          <span className="sr-only">Loading your leases…</span>
-          {[0, 1, 2].map((key) => <div className="skeleton" key={key} style={{ height: 108 }} />)}
+      {initialLoad && (
+        <div className="dashboard-loading" role="status">
+          <span>Reading your leases from Aevum…</span>
+          <div className="skeleton" aria-hidden="true" />
+          <div className="skeleton" aria-hidden="true" />
         </div>
       )}
 
-      {!state.loading && !state.error && !state.rows.length && (
-        <div className="empty" style={{ marginTop: "var(--space-6)" }}>
-          <h2>No leases for this wallet yet.</h2>
-          <p>A landlord can write one here. A tenant joins through the invitation link their landlord sends.</p>
-          <div className="row">
-            <Link className="button" href="/app/leases/new">Create a lease</Link>
-            <Link className="button secondary" href="/demo">See a completed lease</Link>
-          </div>
-        </div>
+      {!initialLoad && !state.error && !state.rows.length && (
+        <section className="dashboard-empty" aria-labelledby="empty-heading">
+          <span className="dashboard-icon"><UiIcon name="document" /></span>
+          <h2 id="empty-heading">No leases for this wallet yet</h2>
+          <p>Create a lease as a landlord, or open the invitation your landlord sent you.</p>
+          <Link className="button secondary" href="/demo">See a completed lease <UiIcon name="arrowUpRight" size={16} /></Link>
+        </section>
       )}
 
       {!!rows.length && (
-        <div className="queue" aria-label="Lease work queue">
+        <section className="queue" aria-labelledby="queue-heading">
+          <div className="queue-panel-title"><h2 id="queue-heading">Lease activity</h2><span>{rows.length} {rows.length === 1 ? "lease" : "leases"}</span></div>
           <div className="queue-head" aria-hidden="true"><span>Lease</span><span>Next action</span></div>
           {rows.map(({ id, lease, periods, action, role }) => {
             const paid = periods.filter((period) => period.state === "paid" || period.state === "covered").length;
@@ -159,7 +163,7 @@ export function Dashboard() {
               <article className="queue-item" key={id.toString()}>
                 <div className="queue-main">
                   <div className="queue-top">
-                    <h2 className="queue-title"><Link href={`/app/leases/${id}`}>Lease RA-{id.toString().padStart(4, "0")}</Link></h2>
+                    <h3 className="queue-title"><Link href={`/app/leases/${id}`}>Lease RA-{id.toString().padStart(4, "0")}</Link></h3>
                     <StatusChip tone={statusTone(lease)}>{statusLabel(lease)}</StatusChip>
                     <span className="badge">{roleLabel(role)}</span>
                   </div>
@@ -180,8 +184,20 @@ export function Dashboard() {
               </article>
             );
           })}
-        </div>
+        </section>
       )}
     </div>
+  );
+}
+
+function DashboardHeading({ connected }: { connected?: boolean }) {
+  return (
+    <header className="dashboard-heading">
+      <div>
+        <h1>Your leases</h1>
+        <p>Track rent, reserves and what needs your attention next.</p>
+      </div>
+      {connected && <Link className="button gold" href="/app/leases/new"><UiIcon name="plus" size={16} /> New lease</Link>}
+    </header>
   );
 }

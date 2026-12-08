@@ -7,8 +7,6 @@ export const demoScenario = {
   property: "Two-bedroom apartment, Lagos",
   rent: "$0.10 tUSD8",
   reserve: "$0.20 tUSD8",
-  periods: "Three rent periods",
-  clock: "two minutes each on testnet, one month each in production",
 } as const;
 
 export type DemoStage = "Move-in" | "Monthly rent" | "Missed month" | "Move-out" | "Settlement";
@@ -22,8 +20,8 @@ export const demoSteps: {
 }[] = [
   {
     stage: "Move-in",
-    actor: "Test faucet",
-    enforced: "Test tUSD8 reaches Amaka's wallet. Nothing is staked yet.",
+    actor: "Demo funder",
+    enforced: "Test tUSD8 reaches Amaka's wallet. Nothing has been deposited in the reserve yet.",
   },
   {
     stage: "Move-in",
