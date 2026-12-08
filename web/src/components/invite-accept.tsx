@@ -94,8 +94,14 @@ export function InviteAccept({ id }: { id: string }) {
 
   if (phase === "loading") {
     return (
-      <div className="stack-lg" aria-busy="true">
-        <span className="serial">Opening the invitation…</span>
+      <div className="stack-lg" aria-busy="true" aria-live="polite">
+        <header className="page-head">
+          <div>
+            <span className="serial">Invitation</span>
+            <h1 className="page-title">Opening the agreement…</h1>
+          </div>
+        </header>
+        <span className="sr-only">Opening the invitation…</span>
         <LoadingBlock lines={5} />
       </div>
     );
@@ -104,13 +110,20 @@ export function InviteAccept({ id }: { id: string }) {
   if (phase === "error" || !lease) {
     return (
       <div className="stack-lg">
-        <span className="serial">Invitation</span>
-        <h1 style={{ fontSize: "clamp(2rem, 4.5vw, 3.2rem)" }}>This invitation cannot be opened.</h1>
+        <header className="page-head">
+          <div>
+            <span className="serial">Invitation</span>
+            <h1 className="page-title">This invitation cannot be opened.</h1>
+          </div>
+          <div className="page-head-actions">
+            <Link className="button secondary small" href="/app">Open the app</Link>
+          </div>
+        </header>
         <div className="error-box" role="alert">{error ?? "The invitation could not be opened."}</div>
-        <p className="muted">Ask the landlord to send the full invitation link again. The key after the # is needed to unlock the terms.</p>
+        <p className="lede">Ask the landlord to send the full invitation link again. The key after the # is needed to unlock the terms.</p>
         <div className="row">
           <Link className="button secondary" href="/app">Open the app</Link>
-          <Link className="button secondary" href="/docs">How it works</Link>
+          <Link className="button ghost" href="/docs">How it works</Link>
         </div>
       </div>
     );
@@ -119,99 +132,113 @@ export function InviteAccept({ id }: { id: string }) {
   if (phase === "settled") {
     return (
       <div className="stack-lg">
-        <span className="serial">Lease RV-{id.padStart(4, "0")}</span>
-        <h1 style={{ fontSize: "clamp(2rem, 4.5vw, 3.2rem)" }}>This invitation has already been used.</h1>
-        <p className="muted">The lease is no longer waiting for a tenant. Open the lease room to see its current state.</p>
-        <Link className="button" href={`/app/leases/${id}`}>Open the lease room</Link>
+        <header className="page-head">
+          <div>
+            <span className="serial">Lease RV-{id.padStart(4, "0")}</span>
+            <h1 className="page-title">This invitation has already been used.</h1>
+          </div>
+        </header>
+        <p className="lede">The lease is no longer waiting for a tenant. Open the lease room to see its current state.</p>
+        <div className="row">
+          <Link className="button" href={`/app/leases/${id}`}>Open the lease room</Link>
+        </div>
       </div>
     );
   }
 
   return (
     <div className="stack-lg">
-      <div className="between">
-        <div className="stack" style={{ gap: 4 }}>
+      <header className="page-head">
+        <div>
           <span className="serial">Invitation from {shortAddress(lease.landlord)} · Lease RV-{id.padStart(4, "0")}</span>
-          <h1 style={{ fontSize: "clamp(2rem, 4.8vw, 3.4rem)" }}>Review the agreement, then move in.</h1>
+          <h1 className="page-title">Review the agreement, then move in.</h1>
         </div>
-        <span className="verified">Verified against the chain</span>
-      </div>
+        <div className="page-head-actions">
+          <span className="verified">Verified against the chain</span>
+        </div>
+      </header>
 
-      {summary && (
-        <div className="panel-soft split">
-          <div className="stack" style={{ gap: 4 }}>
-            <span className="small muted">Due now</span>
-            <span className="mono" style={{ fontSize: "clamp(1.9rem, 4vw, 2.6rem)", letterSpacing: "-0.04em" }}>{formatUsd(summary.dueNow)}</span>
-            <span className="small muted">Reserve {formatUsd(summary.reserve)} + first month {formatUsd(summary.rent)}</span>
+      <div className="wizard invite-layout">
+        <div className="wizard-form">
+          {terms && <TermsDocument terms={terms} verified />}
+
+          <details className="faq-item">
+            <summary>How the reserve works</summary>
+            <div className="faq-body stack" style={{ gap: 8 }}>
+              <p>The reserve is held by the lease contract, not by the landlord. It is not rent.</p>
+              <p>If you miss a month, the landlord may claim exactly one month from the reserve after the grace period. You can top it up during the cure window.</p>
+              <p>At move-out the landlord proposes itemised deductions. You can accept or counter. Silence from the landlord returns the reserve to you; silence from you accepts the proposal. A dispute locks only the contested amount.</p>
+              <p>If the two sides still disagree after the dispute timeout, the contested amount is split equally.</p>
+            </div>
+          </details>
+
+          <p className="tiny muted">
+            Testnet software, not audited. Test tokens only; no real money moves. The invitation key stays in this link and is
+            never sent to the server.
+          </p>
+        </div>
+
+        <aside className="invite-side" aria-label="Acceptance">
+          <div className="aside-head">
+            <span className="serial">Due on acceptance</span>
+            <span className="status" data-tone="accent">Waiting for you</span>
           </div>
-          <div className="ledger">
-            <div className="ledger-row"><span className="label">Then each month</span><span className="value">{formatUsd(summary.rent)}</span></div>
-            <div className="ledger-row"><span className="label">Lease length</span><span className="value">{terms?.money.periods} months</span></div>
-            <div className="ledger-row"><span className="label">Reserve returns</span><span className="value">At move-out</span></div>
-          </div>
-        </div>
-      )}
-
-      {terms && <TermsDocument terms={terms} verified />}
-
-      <details>
-        <summary className="small"><strong>How your reserve works</strong></summary>
-        <div className="stack small muted" style={{ gap: 8, marginTop: 10 }}>
-          <p>The reserve is held by the lease contract, not by the landlord. It is not rent.</p>
-          <p>If you miss a month, the landlord may claim exactly one month from the reserve after the grace period. You can top it up during the cure window.</p>
-          <p>At move-out the landlord proposes itemised deductions. You can accept or counter. Silence from the landlord returns the reserve to you; silence from you accepts the proposal. A dispute locks only the contested amount.</p>
-          <p>If the two sides still disagree after the dispute timeout, the contested amount is split equally.</p>
-        </div>
-      </details>
-
-      <section className="action-card" aria-labelledby="accept-heading">
-        <div className="between">
-          <span className="action-label">One signature to move in</span>
-          <span className="status" data-tone="accent">Waiting for you</span>
-        </div>
-        <h3 id="accept-heading">Accept and fund this lease</h3>
-        {!wallet.address ? (
-          <>
-            <p>Connect the wallet you want to rent with. You do not need a gas token; the relayer pays the network fee.</p>
-            <button className="button" onClick={() => void wallet.connect()} disabled={wallet.busy}>{wallet.busy ? "Connecting…" : "Connect wallet"}</button>
-            {wallet.error && <div className="error-box" role="alert">{wallet.error}</div>}
-          </>
-        ) : wallet.chainId !== 44005 ? (
-          <>
-            <p>Switch this wallet to Aevum Testnet to continue.</p>
-            <button className="button" onClick={() => void wallet.switchToAevum().catch(() => undefined)}>Switch to Aevum</button>
-          </>
-        ) : (
-          <>
-            <p>
-              <strong>You are about to pay {summary ? formatUsd(summary.dueNow) : "the amount above"} now:</strong>{" "}
-              a {summary ? formatUsd(summary.reserve) : "reserve"} reserve held by the vault, and{" "}
-              {summary ? formatUsd(summary.rent) : "the first month"} for the first month, which goes straight to the landlord.
-            </p>
-            {balance !== null && (
-              <p className="small muted">Your tUSD8 balance is {formatUsd(balance)}.</p>
-            )}
-            {short && (
-              <div className="notice warn">
-                <p>This wallet does not have enough test dollars. Ask for test tokens with <span className="mono">/faucet {wallet.address}</span> in the QDay Discord, then refresh.</p>
-                <div className="row" style={{ marginTop: 8 }}><CopyButton value={`/faucet ${wallet.address}`} label="Copy faucet command" /></div>
+          {summary && (
+            <>
+              <div className="stack" style={{ gap: 4 }}>
+                <span className="aside-total">{formatUsd(summary.dueNow)}</span>
+                <span className="small muted">Reserve {formatUsd(summary.reserve)} plus the first month {formatUsd(summary.rent)}, which goes to the landlord.</span>
               </div>
-            )}
-            <button className="button" onClick={() => void accept()} disabled={Boolean(busy) || short}>
-              {busy ?? "Accept and fund"}
-            </button>
-            {busy && <p className="small muted" role="status">{busy}</p>}
-            {error && <div className="error-box" role="alert">{error}</div>}
-            {done && <div className="success-box" role="status">Accepted. <Link href={`/app/receipts/${done}`}>View the receipt</Link>.</div>}
-          </>
-        )}
-        {wallet.error && wallet.address && <div className="error-box" role="alert">{wallet.error}</div>}
-      </section>
+              <div className="ledger">
+                <div className="ledger-row"><span className="label">Then each month</span><span className="value">{formatUsd(summary.rent)}</span></div>
+                <div className="ledger-row"><span className="label">Lease length</span><span className="value">{terms?.money.periods} months</span></div>
+                <div className="ledger-row"><span className="label">Reserve returns</span><span className="value">At move-out</span></div>
+              </div>
+            </>
+          )}
 
-      <p className="tiny muted">
-        Testnet software, not audited. Test tokens only; no real money moves. The invitation key stays in this link and is
-        never sent to the server.
-      </p>
+          <section className="action-card">
+            <span className="action-label">One signature to move in</span>
+            <h2>Accept and fund this lease</h2>
+            {!wallet.address ? (
+              <>
+                <p>Connect the wallet you want to rent with. You do not need a gas token; the relayer pays the network fee.</p>
+                <button className="button" onClick={() => void wallet.connect()} disabled={wallet.busy}>{wallet.busy ? "Connecting…" : "Connect wallet"}</button>
+                {wallet.error && <div className="error-box" role="alert">{wallet.error}</div>}
+              </>
+            ) : wallet.chainId !== 44005 ? (
+              <>
+                <p>Switch this wallet to Aevum Testnet to continue.</p>
+                <button className="button" onClick={() => void wallet.switchToAevum().catch(() => undefined)}>Switch to Aevum</button>
+              </>
+            ) : (
+              <>
+                <p>
+                  <strong>You pay {summary ? formatUsd(summary.dueNow) : "the amount above"} now:</strong>{" "}
+                  a {summary ? formatUsd(summary.reserve) : "reserve"} reserve held by the vault, and{" "}
+                  {summary ? formatUsd(summary.rent) : "the first month"} for the first month, which goes straight to the landlord.
+                </p>
+                {balance !== null && (
+                  <p className="small muted">Your tUSD8 balance is {formatUsd(balance)}.</p>
+                )}
+                {short && (
+                  <div className="notice warn">
+                    <p>This wallet does not have enough test dollars. Ask for test tokens with <span className="mono">/faucet {wallet.address}</span> in the QDay Discord, then refresh.</p>
+                    <div className="row" style={{ marginTop: 8 }}><CopyButton value={`/faucet ${wallet.address}`} label="Copy faucet command" /></div>
+                  </div>
+                )}
+                <button className="button" onClick={() => void accept()} disabled={Boolean(busy) || short}>
+                  {busy ?? "Accept and fund"}
+                </button>
+                {busy && <p className="small muted" role="status">{busy}</p>}
+                {error && <div className="error-box" role="alert">{error}</div>}
+                {done && <div className="success-box" role="status">Accepted. <Link href={`/app/receipts/${done}`}>View the receipt</Link>.</div>}
+              </>
+            )}
+            {wallet.error && wallet.address && <div className="error-box" role="alert">{wallet.error}</div>}
+          </section>
+        </aside>
+      </div>
     </div>
   );
 }

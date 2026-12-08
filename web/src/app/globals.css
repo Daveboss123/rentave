@@ -487,7 +487,8 @@ select { appearance: none; background-image: none; }
   gap: var(--space-3);
 }
 .doc-header .parties { display: flex; flex-wrap: wrap; gap: var(--space-6); font-size: var(--text-sm); }
-.doc-header .parties div { display: grid; gap: 2px; }
+.doc-header > * { min-width: 0; }
+.doc-header .parties div { display: grid; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
 .doc-header .parties span {
   font-family: var(--mono);
   font-size: var(--text-xs);
@@ -531,6 +532,25 @@ select { appearance: none; background-image: none; }
   text-transform: uppercase;
 }
 .verified-badge::before { content: "\2713"; font-family: var(--sans); font-weight: 700; }
+
+.doc-sheet {
+  background: var(--paper-raised);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-md);
+  padding: var(--space-6);
+  display: grid;
+  gap: var(--space-5);
+  min-width: 0;
+}
+.doc-sheet > * { min-width: 0; }
+.doc-sheet .doc-header { border-top: 0; padding-top: 0; }
+.doc-block { display: grid; gap: var(--space-3); }
+.doc-block h2 { font-size: var(--text-md); }
+.doc-block .ledger-row:first-child { border-top: 1px solid var(--rule); }
+.doc-sheet .faq-item { border-top: 1px solid var(--rule); border-bottom: 0; }
+.doc-sheet .faq-item summary { padding: var(--space-4) 0; font-size: var(--text-sm); }
+.doc-sheet .faq-body { padding-bottom: 0; }
+.doc-sheet .faq-body pre { margin: 0; color: var(--ink-2); }
 
 /* ------------------------------------------------------------------ */
 /* Period ribbon                                                      */
@@ -1277,12 +1297,12 @@ table.plain td.money { font-family: var(--mono); white-space: nowrap; text-align
 /* ------------------------------------------------------------------ */
 .wizard { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 0.85fr); gap: var(--space-7); align-items: start; }
 .wizard-form { display: grid; gap: var(--space-6); min-width: 0; }
-.wizard-aside { display: grid; gap: var(--space-4); align-content: start; position: sticky; top: 88px; }
-.wizard-aside .aside-total { font-family: var(--mono); font-size: var(--text-2xl); letter-spacing: -0.03em; line-height: 1.1; }
-.wizard-aside .aside-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-3); }
+.wizard-aside, .invite-side { display: grid; gap: var(--space-4); align-content: start; position: sticky; top: 88px; }
+.aside-total { font-family: var(--mono); font-size: var(--text-2xl); letter-spacing: -0.03em; line-height: 1.1; }
+.aside-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-3); flex-wrap: wrap; }
 .step-block { display: grid; gap: var(--space-4); }
 .step-block h2 { font-size: var(--text-lg); }
-.step-block > .lede { color: var(--ink-2); font-size: var(--text-sm); max-width: 62ch; }
+.invite-page { padding-top: var(--space-6); padding-bottom: var(--space-8); }
 .wizard-foot { display: flex; align-items: center; gap: var(--space-4); flex-wrap: wrap; border-top: 1px solid var(--rule); padding-top: var(--space-4); }
 .wizard-foot .foot-hint { font-size: var(--text-xs); color: var(--ink-2); flex: 1 1 200px; }
 .choice-row { display: flex; flex-wrap: wrap; gap: var(--space-3); }
@@ -1365,7 +1385,8 @@ table.plain td.money { font-family: var(--mono); white-space: nowrap; text-align
   .lease-head, .page-head { grid-template-columns: 1fr; }
   .lease-head-actions, .page-head-actions { justify-content: flex-start; }
   .wizard { grid-template-columns: 1fr; gap: var(--space-6); }
-  .wizard-aside { position: static; }
+  .wizard-aside, .invite-side { position: static; }
+  .invite-layout .invite-side { order: -1; }
 }
 @media (max-width: 720px) {
   .section { padding: var(--space-8) 0; }
@@ -1402,6 +1423,7 @@ table.plain td.money { font-family: var(--mono); white-space: nowrap; text-align
   .dash-meta { gap: var(--space-2) var(--space-3); }
   .dash-meta .button { margin-left: 0; }
   .queue-side .button { width: 100%; }
+  .doc-sheet { padding: var(--space-4); }
 }
 
 @media (prefers-reduced-motion: reduce) {

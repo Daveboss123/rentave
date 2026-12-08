@@ -1,11 +1,11 @@
 import { InviteAccept } from "@/components/invite-accept";
 
-export const metadata = { title: "Invitation" };
+export const metadata = { title: "Lease invitation" };
 
 export default async function InvitePage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   return (
-    <div className="narrow" style={{ paddingTop: 48 }}>
+    <div className="shell invite-page">
       <InviteAccept id={id} />
     </div>
   );
