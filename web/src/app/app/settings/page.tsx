@@ -4,7 +4,7 @@ export const metadata = { title: "Settings" };
 
 export default function SettingsPage() {
   return (
-    <div className="shell" style={{ paddingTop: 48 }}>
+    <div className="shell app-page">
       <Settings />
     </div>
   );
