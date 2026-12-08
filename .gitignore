@@ -18,3 +18,5 @@ contracts/cache/
 contracts/broadcast/
 web/.data/
 deployments/.aevum-evidence-in-progress.*
+
+.playwright-mcp/

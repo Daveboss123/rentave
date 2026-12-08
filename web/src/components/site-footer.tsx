@@ -15,7 +15,7 @@ export function SiteFooter() {
         <div>
           <h4>Read</h4>
           <p><Link href="/docs">How it works</Link></p>
-          <p><Link href="/demo">Live sample</Link></p>
+          <p><Link href="/demo">Recorded sample</Link></p>
           <p><Link href="/app">Open the app</Link></p>
         </div>
         <div>
