@@ -79,10 +79,17 @@ export function PayRent({ id, period: periodParam, topup }: { id: string; period
   if (!wallet.address) {
     return (
       <div className="stack-lg">
-        <span className="serial">Pay rent · RV-{id.padStart(4, "0")}</span>
-        <h1 style={{ fontSize: "clamp(2rem, 4.5vw, 3.2rem)" }}>Connect the tenant wallet.</h1>
-        <p className="muted">Rent is paid by the tenant&apos;s signature. You do not need a gas token.</p>
-        <button className="button" onClick={() => void wallet.connect()} disabled={wallet.busy}>{wallet.busy ? "Connecting…" : "Connect wallet"}</button>
+        <header className="page-head">
+          <div>
+            <span className="serial">Pay rent · RV-{id.padStart(4, "0")}</span>
+            <h1 className="page-title">Connect the tenant wallet.</h1>
+          </div>
+        </header>
+        <p className="lede">Rent is paid by the tenant&apos;s signature. You do not need a gas token.</p>
+        <div className="row">
+          <button className="button" onClick={() => void wallet.connect()} disabled={wallet.busy}>{wallet.busy ? "Connecting…" : "Connect wallet"}</button>
+          <Link className="button ghost" href={`/app/leases/${id}`}>Back to the lease</Link>
+        </div>
         {wallet.error && <div className="error-box" role="alert">{wallet.error}</div>}
       </div>
     );
@@ -91,10 +98,16 @@ export function PayRent({ id, period: periodParam, topup }: { id: string; period
   if (!tenant) {
     return (
       <div className="stack-lg">
-        <span className="serial">Pay rent · RV-{id.padStart(4, "0")}</span>
-        <h1 style={{ fontSize: "clamp(2rem, 4.5vw, 3.2rem)" }}>Only the tenant can pay this rent.</h1>
-        <p className="muted">This wallet is not the tenant on the lease. Open the lease room to see the current state.</p>
-        <Link className="button secondary" href={`/app/leases/${id}`}>Open the lease room</Link>
+        <header className="page-head">
+          <div>
+            <span className="serial">Pay rent · RV-{id.padStart(4, "0")}</span>
+            <h1 className="page-title">Only the tenant can pay this rent.</h1>
+          </div>
+        </header>
+        <p className="lede">This wallet is not the tenant on the lease. Open the lease room to see the current state.</p>
+        <div className="row">
+          <Link className="button" href={`/app/leases/${id}`}>Open the lease room</Link>
+        </div>
       </div>
     );
   }
@@ -102,8 +115,13 @@ export function PayRent({ id, period: periodParam, topup }: { id: string; period
   if (receipt) {
     return (
       <div className="stack-lg">
-        <span className="serial">Payment confirmed</span>
-        <h1 style={{ fontSize: "clamp(2rem, 4.5vw, 3.2rem)" }}>{topup ? "Reserve topped up." : "Rent paid."}</h1>
+        <header className="page-head">
+          <div>
+            <span className="serial">Payment confirmed</span>
+            <h1 className="page-title">{topup ? "Reserve topped up." : "Rent paid."}</h1>
+          </div>
+          <div className="page-head-actions"><span className="status" data-tone="paid">Confirmed</span></div>
+        </header>
         <div className="success-box" role="status">
           <p>{topup ? "The reserve is closer to its target." : "The landlord received this month's rent. The vault kept nothing."}</p>
         </div>
@@ -118,10 +136,16 @@ export function PayRent({ id, period: periodParam, topup }: { id: string; period
   if (topup && deficit === 0n) {
     return (
       <div className="stack-lg">
-        <span className="serial">Reserve · RV-{id.padStart(4, "0")}</span>
-        <h1 style={{ fontSize: "clamp(2rem, 4.5vw, 3.2rem)" }}>The reserve is already full.</h1>
-        <p className="muted">There is nothing to top up. The reserve holds {formatUsd(lease.reserveHeld)} of {formatUsd(lease.reserveTarget)}.</p>
-        <Link className="button secondary" href={`/app/leases/${id}`}>Back to the lease</Link>
+        <header className="page-head">
+          <div>
+            <span className="serial">Reserve · RV-{id.padStart(4, "0")}</span>
+            <h1 className="page-title">The reserve is already full.</h1>
+          </div>
+        </header>
+        <p className="lede">There is nothing to top up. The reserve holds {formatUsd(lease.reserveHeld)} of {formatUsd(lease.reserveTarget)}.</p>
+        <div className="row">
+          <Link className="button" href={`/app/leases/${id}`}>Back to the lease</Link>
+        </div>
       </div>
     );
   }
@@ -129,29 +153,38 @@ export function PayRent({ id, period: periodParam, topup }: { id: string; period
   if (!topup && !unsettled.length) {
     return (
       <div className="stack-lg">
-        <span className="serial">Pay rent · RV-{id.padStart(4, "0")}</span>
-        <h1 style={{ fontSize: "clamp(2rem, 4.5vw, 3.2rem)" }}>Every period is settled.</h1>
-        <p className="muted">There is no rent left to pay on this lease.</p>
-        <Link className="button secondary" href={`/app/leases/${id}`}>Back to the lease</Link>
+        <header className="page-head">
+          <div>
+            <span className="serial">Pay rent · RV-{id.padStart(4, "0")}</span>
+            <h1 className="page-title">Every period is settled.</h1>
+          </div>
+        </header>
+        <p className="lede">There is no rent left to pay on this lease.</p>
+        <div className="row">
+          <Link className="button" href={`/app/leases/${id}`}>Back to the lease</Link>
+        </div>
       </div>
     );
   }
 
   return (
     <div className="stack-lg">
-      <div className="between">
-        <div className="stack" style={{ gap: 4 }}>
+      <header className="page-head">
+        <div>
           <span className="serial">{topup ? "Top up reserve" : "Pay rent"} · RV-{id.padStart(4, "0")}</span>
-          <h1 style={{ fontSize: "clamp(2rem, 4.5vw, 3.2rem)" }}>{topup ? "Restore the reserve." : "Pay this month's rent."}</h1>
+          <h1 className="page-title">{topup ? "Restore the reserve." : "Pay this month's rent."}</h1>
         </div>
-        <StatusChip tone={topup ? "accent" : "due"}>{topup ? "Reserve" : "Rent"}</StatusChip>
-      </div>
+        <div className="page-head-actions">
+          <StatusChip tone={topup ? "accent" : "due"}>{topup ? "Reserve" : "Rent"}</StatusChip>
+          <Link className="button secondary small" href={`/app/leases/${id}`}>Lease room</Link>
+        </div>
+      </header>
 
-      <div className="split">
-        <div className="stack-lg">
+      <div className="wizard">
+        <div className="wizard-form">
           {!topup && (
-            <section className="stack" style={{ gap: 12 }} aria-labelledby="period-heading">
-              <h2 id="period-heading" style={{ fontSize: "1.35rem" }}>Which period?</h2>
+            <section className="step-block" aria-labelledby="period-heading">
+              <h2 id="period-heading">Which period?</h2>
               <div className="field">
                 <label htmlFor="period">Rent period</label>
                 <select id="period" value={period ?? ""} onChange={(event) => setPeriod(Number(event.target.value))}>
@@ -161,14 +194,14 @@ export function PayRent({ id, period: periodParam, topup }: { id: string; period
                     </option>
                   ))}
                 </select>
+                {selected && <span className="hint">Due {formatDateTime(selected.due)}. {selected.state === "overdue" ? "This period is past its grace period." : selected.state === "due" ? "This period is due now." : "You can pay this period early."}</span>}
               </div>
-              {selected && <p className="small muted">Due {formatDateTime(selected.due)}. {selected.state === "overdue" ? "This period is past its grace period." : selected.state === "due" ? "This period is due now." : "You can pay this period early."}</p>}
             </section>
           )}
 
           {topup && (
-            <section className="stack" style={{ gap: 12 }} aria-labelledby="topup-heading">
-              <h2 id="topup-heading" style={{ fontSize: "1.35rem" }}>Top-up amount</h2>
+            <section className="step-block" aria-labelledby="topup-heading">
+              <h2 id="topup-heading">Top-up amount</h2>
               <div className="field">
                 <label htmlFor="topup">Amount in tUSD8</label>
                 <input id="topup" inputMode="decimal" value={topUp} onChange={(event) => setTopUp(event.target.value)} />
@@ -181,12 +214,12 @@ export function PayRent({ id, period: periodParam, topup }: { id: string; period
             </section>
           )}
 
-          <section className="action-card" aria-labelledby="pay-heading">
+          <section className="action-card">
             <div className="between">
               <span className="action-label">One signature</span>
-              <span className="mono" style={{ fontSize: "1.5rem" }}>{amount !== null ? formatUsd(amount) : "—"}</span>
+              <span className="aside-total">{amount !== null ? formatUsd(amount) : "—"}</span>
             </div>
-            <h3 id="pay-heading">{topup ? "You are about to top up the reserve" : "You are about to pay rent"}</h3>
+            <h2>{topup ? "You are about to top up the reserve" : "You are about to pay rent"}</h2>
             {topup ? (
               <p>
                 <strong>You are about to move {amount !== null ? formatUsd(amount) : "this amount"} into the reserve held by the vault.</strong>{" "}
@@ -216,13 +249,13 @@ export function PayRent({ id, period: periodParam, topup }: { id: string; period
           <p className="tiny muted">Testnet software, not audited. Test tokens only; no real money moves.</p>
         </div>
 
-        <aside className="aside-note" aria-label="What happens next">
+        <aside className="wizard-aside" aria-label="What happens next">
           <span className="serial">What happens next</span>
-          <div className="stack" style={{ gap: 10 }}>
-            <p className="small"><strong>1.</strong> Your wallet asks for one signature. No gas token is needed.</p>
-            <p className="small"><strong>2.</strong> The relayer submits the payment. The exact amount is checked against the lease first.</p>
-            <p className="small"><strong>3.</strong> {topup ? "The reserve is updated and the cure deadline clears when it reaches the target." : "The period is marked paid and the landlord receives the rent immediately."}</p>
-          </div>
+          <ol className="rail-steps">
+            <li><span className="n">1</span><span>Your wallet asks for one signature. No gas token is needed.</span></li>
+            <li><span className="n">2</span><span>The relayer submits the payment. The exact amount is checked against the lease first.</span></li>
+            <li><span className="n">3</span><span>{topup ? "The reserve is updated and the cure deadline clears when it reaches the target." : "The period is marked paid and the landlord receives the rent immediately."}</span></li>
+          </ol>
           <hr className="rule" />
           <div className="ledger">
             <div className="ledger-row"><span className="label">Landlord</span><span className="value">{lease.payout.slice(0, 6)}…{lease.payout.slice(-4)}</span></div>

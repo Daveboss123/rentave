@@ -12,7 +12,7 @@ export default async function PayPage({
   const { id } = await params;
   const query = await searchParams;
   return (
-    <div className="shell" style={{ paddingTop: 48 }}>
+    <div className="shell app-page">
       <PayRent id={id} period={query.period} topup={query.topup === "1"} />
     </div>
   );
