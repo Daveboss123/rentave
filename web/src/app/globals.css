@@ -138,6 +138,17 @@ p { margin: 0; }
   font-size: var(--text-sm);
 }
 .skip-link:focus { left: 0; color: var(--ink-inverse); }
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
 
 /* ------------------------------------------------------------------ */
 /* Layout primitives                                                  */
@@ -1007,6 +1018,7 @@ table.plain td.money { font-family: var(--mono); white-space: nowrap; text-align
 .stat + .stat { border-left: 1px solid var(--rule); padding-left: var(--space-4); }
 .stat .stat-label { font-family: var(--mono); font-size: var(--text-xs); text-transform: uppercase; letter-spacing: var(--tracking-wide); color: var(--ink-3); }
 .stat .stat-value { font-family: var(--mono); font-size: var(--text-md); line-height: 1.2; }
+.stat .stat-sub { font-size: var(--text-xs); color: var(--ink-3); }
 .doc-strip {
   margin-top: var(--space-5);
   border-top: 2px solid var(--ink);
@@ -1015,6 +1027,109 @@ table.plain td.money { font-family: var(--mono); white-space: nowrap; text-align
   display: grid;
   gap: var(--space-2);
 }
+
+/* ------------------------------------------------------------------ */
+/* App nav + shell                                                    */
+/* ------------------------------------------------------------------ */
+.app-nav { border-bottom: 1px solid var(--rule); background: var(--paper); }
+.app-nav-inner { display: flex; align-items: center; gap: var(--space-5); min-height: 56px; }
+.app-nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 56px;
+  font-size: var(--text-sm);
+  text-decoration: none;
+  color: var(--ink-2);
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+}
+.app-nav a:hover { color: var(--ink); }
+.app-nav a[data-active="true"] { color: var(--ink); border-bottom-color: var(--accent); font-weight: var(--weight-semibold); }
+.app-nav-note {
+  margin-left: auto;
+  font-family: var(--mono);
+  font-size: var(--text-xs);
+  letter-spacing: var(--tracking-wide);
+  text-transform: uppercase;
+  color: var(--ink-3);
+  white-space: nowrap;
+}
+.app-page { padding-top: var(--space-6); padding-bottom: var(--space-7); }
+
+/* ------------------------------------------------------------------ */
+/* Dashboard work queue                                               */
+/* ------------------------------------------------------------------ */
+.dash-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-4);
+  padding-bottom: var(--space-4);
+  border-bottom: 1px solid var(--rule);
+}
+.dash-meta .button { margin-left: auto; }
+.queue { display: grid; border-top: 2px solid var(--ink); margin-top: var(--space-6); }
+.queue-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 180px;
+  gap: var(--space-5);
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--rule);
+  font-family: var(--mono);
+  font-size: var(--text-xs);
+  letter-spacing: var(--tracking-wide);
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+.queue-head span:last-child { text-align: right; }
+.queue-item {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 180px;
+  gap: var(--space-5);
+  padding: var(--space-5) 0;
+  border-bottom: 1px solid var(--rule);
+  align-items: start;
+}
+.queue-main { display: grid; gap: var(--space-1); }
+.queue-top { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
+.queue-title {
+  font-family: var(--serif);
+  font-size: var(--text-lg);
+  line-height: var(--leading-lg);
+  letter-spacing: var(--tracking-tight);
+  margin: 0;
+}
+.queue-title a { text-decoration: none; color: inherit; }
+.queue-title a:hover { text-decoration: underline; }
+.queue-action {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+  font-weight: var(--weight-semibold);
+  font-size: var(--text-base);
+  line-height: 1.35;
+}
+.queue-label {
+  font-family: var(--mono);
+  font-size: var(--text-xs);
+  letter-spacing: var(--tracking-wide);
+  text-transform: uppercase;
+  color: var(--accent);
+}
+.queue-desc { font-size: var(--text-sm); color: var(--ink-2); max-width: 66ch; }
+.queue-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px var(--space-4);
+  font-size: var(--text-xs);
+  color: var(--ink-3);
+  margin-top: var(--space-2);
+  line-height: 1.5;
+}
+.queue-side { display: grid; gap: var(--space-2); align-content: start; justify-items: stretch; }
+.queue-side .button { white-space: nowrap; }
 
 /* ------------------------------------------------------------------ */
 /* App page header pattern                                            */
@@ -1052,6 +1167,7 @@ table.plain td.money { font-family: var(--mono); white-space: nowrap; text-align
 }
 .empty h2, .empty h3 { font-size: var(--text-lg); }
 .empty p { color: var(--ink-2); font-size: var(--text-sm); }
+.page-head + .empty { border-top: 0; padding-top: var(--space-5); }
 .error-box {
   border: 1px solid var(--late);
   background: var(--late-soft);
@@ -1207,9 +1323,10 @@ table.plain td.money { font-family: var(--mono); white-space: nowrap; text-align
   .check-row, .item-row { grid-template-columns: 1fr; align-items: stretch; }
   .hero-doc { padding: var(--space-4); }
   .closing { padding: var(--space-8) 0; }
-}
-@media (max-width: 720px) {
   .nav-open { display: none; }
+  .queue-head { display: none; }
+  .queue-item { grid-template-columns: 1fr; gap: var(--space-4); }
+  .queue-side { grid-template-columns: 1fr; }
 }
 @media (max-width: 560px) {
   .shell, .shell-wide, .narrow { width: min(100% - (var(--gutter-mobile) * 2), var(--container-content)); }
@@ -1225,6 +1342,13 @@ table.plain td.money { font-family: var(--mono); white-space: nowrap; text-align
   .doc-header .parties { gap: var(--space-4); }
   .period-bar { height: 24px; }
   .toast { left: var(--space-4); right: var(--space-4); bottom: var(--space-4); }
+  .app-nav-inner { gap: var(--space-4); min-height: 48px; }
+  .app-nav a { min-height: 48px; }
+  .app-nav-note { display: none; }
+  .app-page { padding-top: var(--space-5); }
+  .dash-meta { gap: var(--space-2) var(--space-3); }
+  .dash-meta .button { margin-left: 0; }
+  .queue-side .button { width: 100%; }
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -92,6 +92,7 @@ The upstream baseline is the unmodified starter revision checked out in `%LOCALA
 - [x] Redesigned the lease room: page header, 4-stat strip, document strip, next-action card, ribbon, reserve, activity and a right rail.
 - [x] `pnpm typecheck` clean; `pnpm build --webpack` compiled and generated all 17 routes (advisory retry only).
 - [x] Browser pass on the redesign: no horizontal overflow at 1440/390, no runtime errors, mobile sheet opens.
-- [ ] **Awaiting approval** of the design system, landing and lease room before rolling out the remaining screens.
-- [ ] Redesign dashboard, new lease, invite, pay, move-out, receipt, settings, demo and docs (one commit each).
+- [x] Redesigned the dashboard: `/app` now has an app sub-navigation (Leases / New lease / Settings), a four-stat summary, and a work queue with one primary action per lease, plus skeleton, empty, error and sign-in states. Verified with an injected read-only wallet against leases #2 and #3 at 1440/390/360 (no overflow, one h1, no heading skips, all targets 44 px).
+- [x] Design system, landing and lease room approved; dashboard redesigned.
+- [ ] Redesign new lease, invite, pay, move-out, receipt, settings, demo and docs (one commit each).
 - [ ] Final consistency, accessibility, 360 px and Lighthouse pass.

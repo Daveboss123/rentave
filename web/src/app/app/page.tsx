@@ -4,7 +4,7 @@ export const metadata = { title: "Your leases" };
 
 export default function AppPage() {
   return (
-    <div className="shell" style={{ paddingTop: 48 }}>
+    <div className="shell app-page">
       <Dashboard />
     </div>
   );
