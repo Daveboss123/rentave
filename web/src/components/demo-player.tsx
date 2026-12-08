@@ -4,7 +4,8 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { demoEvidence } from "@/lib/demo-evidence";
 import { demoScenario, demoStages, demoSteps } from "@/lib/demo-story";
-import { formatIso, formatUsd, shortAddress } from "@/lib/format";
+import { formatIso, formatNaira, formatTusd8, shortAddress } from "@/lib/format";
+import { lagosExample } from "@/lib/lagos-example";
 import { StatusChip } from "./lease-parts";
 import { LeasePlan } from "./lease-plan";
 import { UiIcon } from "./ui-icon";
@@ -32,7 +33,7 @@ export function DemoPlayer() {
   const landlord = BigInt(settlement.landlordTusd8BaseUnits);
   const tenant = BigInt(settlement.tenantTusd8BaseUnits);
 
-  const totalMoved = landlord + tenant;
+  const rentPaid = demoScenario.rentBaseUnits * BigInt(demoScenario.periods);
 
   return (
     <div className="demo-stack">
@@ -41,7 +42,7 @@ export function DemoPlayer() {
         <div>
           <span className="network-label"><i aria-hidden="true" /> Demo mode · Test tokens only</span>
           <h1>A Lagos lease, start to finish</h1>
-          <p>Follow Chidi and Amaka from their first rent payment to the final reserve split. Every step links to a real Aevum Testnet transaction.</p>
+          <p>Follow Chidi and Amaka from their first rent payment to the final reserve split. Every step links to an Aevum Testnet transaction.</p>
         </div>
         <div className="demo-hero-actions">
           <a className="button gold" href="#replay-heading"><UiIcon name="play" size={16} /> Go to replay</a>
@@ -54,7 +55,7 @@ export function DemoPlayer() {
           <div className="stat"><span className="stat-label">Landlord</span><strong>{demoScenario.landlord}</strong><span className="small muted">Sets up the lease</span></div>
           <div className="stat"><span className="stat-label">Tenant</span><strong>{demoScenario.tenant}</strong><span className="small muted">Pays rent and funds the reserve</span></div>
           <div className="stat"><span className="stat-label">Property</span><strong>Two-bedroom apartment</strong><span className="small muted">Lagos, Nigeria</span></div>
-          <div className="stat"><span className="stat-label">Monthly rent</span><strong>{demoScenario.rent}</strong><span className="small muted">{demoScenario.reserve} reserve</span></div>
+          <div className="stat"><span className="stat-label">Testnet rent per period</span><strong>{formatTusd8(demoScenario.rentBaseUnits)}</strong><span className="small muted">{formatTusd8(demoScenario.reserveBaseUnits)} reserve</span></div>
         </div>
       </section>
 
@@ -65,7 +66,7 @@ export function DemoPlayer() {
               <h2 id="replay-heading">Lease replay</h2>
               <span className="serial">Step {shown} of {steps.length}</span>
             </div>
-            <p className="small muted">The lease used three two-minute rent periods on testnet. The replay is read-only.</p>
+            <p className="small muted">The {formatNaira(lagosExample.rentNaira)} monthly example is illustrative. This read-only replay used small tUSD8 amounts over three two-minute periods, not a naira conversion.</p>
             <div className="row demo-controls">
               <button className="button gold" onClick={() => { if (finished) setShown(1); setPlaying((value) => !value); }}>
                 <UiIcon name={playing ? "pause" : "play"} size={16} /> {playing ? "Pause" : finished ? "Play again" : "Play the recording"}
@@ -132,19 +133,17 @@ export function DemoPlayer() {
               <StatusChip tone="paid">Closed</StatusChip>
             </div>
             <div className="demo-split">
-              <div><span>Chidi received</span><strong>{formatUsd(landlord)}</strong></div>
-              <div><span>Amaka kept</span><strong>{formatUsd(tenant)}</strong></div>
+              <div><span>Chidi received</span><strong>{formatTusd8(landlord)}</strong></div>
+              <div><span>Amaka kept</span><strong>{formatTusd8(tenant)}</strong></div>
             </div>
             <div className="ledger">
-              <div className="ledger-row"><span className="label">Reserve left in vault</span><span className="value">{formatUsd(BigInt(settlement.reserveHeldBaseUnits))}</span></div>
-              <div className="ledger-row"><span className="label">Contested left</span><span className="value">{formatUsd(BigInt(settlement.contestedBaseUnits))}</span></div>
+              <div className="ledger-row"><span className="label">Reserve left in vault</span><span className="value">{formatTusd8(settlement.reserveHeldBaseUnits)}</span></div>
+              <div className="ledger-row"><span className="label">Contested left</span><span className="value">{formatTusd8(settlement.contestedBaseUnits)}</span></div>
               <div className="ledger-row"><span className="label">Gas paid by parties</span><span className="value">0</span></div>
             </div>
             <p className="small muted">The tenant and landlord paid no gas. The relayer submitted every lease action.</p>
             <p className="small muted">
-              Of {formatUsd(totalMoved)} in test dollars, Chidi received {formatUsd(landlord)}: $0.30 rent, including
-              the month covered by the reserve, plus $0.05 in agreed deductions. Amaka kept {formatUsd(tenant)}. The vault
-              holds nothing for this lease.
+              Chidi received {formatTusd8(rentPaid)} in rent, including the period covered by the reserve, plus {formatTusd8(landlord - rentPaid)} in agreed deductions.
             </p>
           </section>
 

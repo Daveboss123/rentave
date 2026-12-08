@@ -1,5 +1,5 @@
 import type { LeaseTerms } from "@/lib/terms";
-import { formatUsd } from "@/lib/format";
+import { formatTusd8 } from "@/lib/format";
 import { canonicalTerms, termsSummary } from "@/lib/terms";
 
 export function TermsDocument({ terms, verified = false, draft = false }: { terms: LeaseTerms; verified?: boolean; draft?: boolean }) {
@@ -22,10 +22,10 @@ export function TermsDocument({ terms, verified = false, draft = false }: { term
       <section className="doc-block">
         <h2>Money</h2>
         <div className="ledger">
-          <div className="ledger-row"><span className="label">Monthly rent</span><span className="value">{formatUsd(summary.rent)}</span></div>
-          <div className="ledger-row"><span className="label">Reserve held by the vault</span><span className="value">{formatUsd(summary.reserve)}</span></div>
-          <div className="ledger-row"><span className="label">Tenant pays at move-in</span><span className="value">{formatUsd(summary.dueNow)}</span></div>
-          <div className="ledger-row"><span className="label">Rent over the full term</span><span className="value">{formatUsd(summary.totalRent)}</span></div>
+          <div className="ledger-row"><span className="label">Monthly rent</span><span className="value">{formatTusd8(summary.rent)}</span></div>
+          <div className="ledger-row"><span className="label">Reserve held by the vault</span><span className="value">{formatTusd8(summary.reserve)}</span></div>
+          <div className="ledger-row"><span className="label">Tenant pays at move-in</span><span className="value">{formatTusd8(summary.dueNow)}</span></div>
+          <div className="ledger-row"><span className="label">Rent over the full term</span><span className="value">{formatTusd8(summary.totalRent)}</span></div>
         </div>
       </section>
 

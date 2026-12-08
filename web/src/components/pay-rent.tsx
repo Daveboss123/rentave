@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { payRent, topUpReserve } from "@/lib/actions";
 import { readTokenBalance } from "@/lib/chain";
-import { formatDate, formatDateTime, formatUsd, parseUsd } from "@/lib/format";
+import { formatDate, formatDateTime, formatTusd8, formatTusd8Input, parseTusd8 } from "@/lib/format";
 import { useLeaseData } from "@/lib/use-lease";
 import { useWallet } from "@/lib/wallet";
 import { CopyButton } from "./copy-button";
@@ -29,7 +29,7 @@ export function PayRent({ id, period: periodParam, topup }: { id: string; period
 
   useEffect(() => {
     if (!data) return;
-    if (topup) { setTopUp(formatUsd(BigInt(data.lease.reserveTarget) - BigInt(data.lease.reserveHeld)).replace("$", "").replace(/,/g, "")); return; }
+    if (topup) { setTopUp(formatTusd8Input(BigInt(data.lease.reserveTarget) - BigInt(data.lease.reserveHeld))); return; }
     const fromQuery = periodParam && /^\d{1,2}$/.test(periodParam) ? Number(periodParam) : null;
     const candidate = fromQuery !== null && fromQuery >= 0 && fromQuery < data.lease.numPeriods ? fromQuery : unsettled[0]?.period ?? null;
     setPeriod(candidate);
@@ -41,7 +41,7 @@ export function PayRent({ id, period: periodParam, topup }: { id: string; period
   }, [wallet.address, data?.now]);
 
   const selected = period !== null ? data?.periods[period] : undefined;
-  const parsedTopUp = useMemo(() => { try { return parseUsd(topUp); } catch { return null; } }, [topUp]);
+  const parsedTopUp = useMemo(() => { try { return parseTusd8(topUp); } catch { return null; } }, [topUp]);
   const amount = topup ? parsedTopUp : lease?.rent ?? null;
   const tooEarly = !topup && selected && selected.period > 0 && data
     ? data.now < selected.due - BigInt(lease!.period)
@@ -142,7 +142,7 @@ export function PayRent({ id, period: periodParam, topup }: { id: string; period
             <h1 className="page-title">The reserve is already full.</h1>
           </div>
         </header>
-        <p className="lede">There is nothing to top up. The reserve holds {formatUsd(lease.reserveHeld)} of {formatUsd(lease.reserveTarget)}.</p>
+        <p className="lede">There is nothing to top up. The reserve holds {formatTusd8(lease.reserveHeld)}.</p>
         <div className="row">
           <Link className="button" href={`/app/leases/${id}`}>Back to the lease</Link>
         </div>
@@ -204,12 +204,12 @@ export function PayRent({ id, period: periodParam, topup }: { id: string; period
               <h2 id="topup-heading">Top-up amount</h2>
               <div className="field">
                 <label htmlFor="topup">Amount in tUSD8</label>
-                <input id="topup" inputMode="decimal" value={topUp} onChange={(event) => setTopUp(event.target.value)} />
-                <span className="hint">The deficit is {formatUsd(deficit)}. Any amount up to that is accepted.</span>
+                <input id="topup" inputMode="decimal" value={topUp} onChange={(event) => setTopUp(event.target.value)} aria-describedby="topup-hint" />
+                <span id="topup-hint" className="hint">You can add up to {formatTusd8(deficit)}.</span>
               </div>
               <div className="ledger">
-                <div className="ledger-row"><span className="label">Reserve held</span><span className="value">{formatUsd(lease.reserveHeld)}</span></div>
-                <div className="ledger-row"><span className="label">Reserve target</span><span className="value">{formatUsd(lease.reserveTarget)}</span></div>
+                <div className="ledger-row"><span className="label">Reserve held</span><span className="value">{formatTusd8(lease.reserveHeld)}</span></div>
+                <div className="ledger-row"><span className="label">Reserve target</span><span className="value">{formatTusd8(lease.reserveTarget)}</span></div>
               </div>
             </section>
           )}
@@ -217,30 +217,30 @@ export function PayRent({ id, period: periodParam, topup }: { id: string; period
           <section className="action-card">
             <div className="between">
               <span className="action-label">One signature</span>
-              <span className="aside-total">{amount !== null ? formatUsd(amount) : "—"}</span>
+              <span className="aside-total">{amount !== null ? formatTusd8(amount) : "—"}</span>
             </div>
             <h2>{topup ? "You are about to top up the reserve" : "You are about to pay rent"}</h2>
             {topup ? (
               <p>
-                <strong>You are about to move {amount !== null ? formatUsd(amount) : "this amount"} into the reserve held by the vault.</strong>{" "}
+                <strong>You are about to move {amount !== null ? formatTusd8(amount) : "this amount"} into the reserve held by the vault.</strong>{" "}
                 This is not rent. It stays in the vault until the lease closes, then returns to you after any agreed deductions.
               </p>
             ) : (
               <p>
-                <strong>You are about to pay {amount !== null ? formatUsd(amount) : "this month's rent"} from your wallet.</strong>{" "}
+                <strong>You are about to pay {amount !== null ? formatTusd8(amount) : "this month's rent"} from your wallet.</strong>{" "}
                 The landlord receives it in the same transaction. The vault keeps nothing.
               </p>
             )}
-            {balance !== null && <p className="small muted">Your tUSD8 balance is {formatUsd(balance)}.</p>}
+            {balance !== null && <p className="small muted">Wallet balance: {formatTusd8(balance)}</p>}
             {short && (
               <div className="notice warn">
-                <p>This wallet does not have enough test dollars. Ask for test tokens with <span className="mono">/faucet {wallet.address}</span> in the QDay Discord, then refresh.</p>
+                <p>This wallet does not have enough tUSD8. Ask for test tokens with <span className="mono">/faucet {wallet.address}</span> in the QDay Discord, then refresh.</p>
                 <div className="row" style={{ marginTop: 8 }}><CopyButton value={`/faucet ${wallet.address}`} label="Copy faucet command" /></div>
               </div>
             )}
             {tooEarly && <div className="notice warn"><p>This period cannot be paid yet. The previous period is not due.</p></div>}
             <button className="button" onClick={() => void submit()} disabled={Boolean(busy) || short || tooEarly || amount === null || amount <= 0n}>
-              {busy ?? (topup ? `Top up ${amount !== null ? formatUsd(amount) : ""}` : `Pay ${amount !== null ? formatUsd(amount) : ""}`)}
+              {busy ?? (topup ? `Top up ${amount !== null ? formatTusd8(amount) : ""}` : `Pay ${amount !== null ? formatTusd8(amount) : ""}`)}
             </button>
             {busy && <p className="small muted" role="status">{busy}</p>}
             {error && <div className="error-box" role="alert">{error}</div>}
@@ -259,8 +259,8 @@ export function PayRent({ id, period: periodParam, topup }: { id: string; period
           <hr className="rule" />
           <div className="ledger">
             <div className="ledger-row"><span className="label">Landlord</span><span className="value">{lease.payout.slice(0, 6)}…{lease.payout.slice(-4)}</span></div>
-            <div className="ledger-row"><span className="label">Reserve held</span><span className="value">{formatUsd(lease.reserveHeld)}</span></div>
-            <div className="ledger-row"><span className="label">Reserve target</span><span className="value">{formatUsd(lease.reserveTarget)}</span></div>
+            <div className="ledger-row"><span className="label">Reserve held</span><span className="value">{formatTusd8(lease.reserveHeld)}</span></div>
+            <div className="ledger-row"><span className="label">Reserve target</span><span className="value">{formatTusd8(lease.reserveTarget)}</span></div>
           </div>
         </aside>
       </div>

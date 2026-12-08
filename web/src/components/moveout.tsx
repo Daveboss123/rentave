@@ -9,7 +9,7 @@ import {
   proposeSplit, releaseIfLandlordSilent, startMoveOut,
 } from "@/lib/actions";
 import { readChecklistHash, readDispute, readLeaseEnd, readProposal } from "@/lib/chain";
-import { formatDate, formatDateTime, formatUsd, parseUsd } from "@/lib/format";
+import { formatDate, formatDateTime, formatTusd8, formatTusd8Input, parseTusd8 } from "@/lib/format";
 import { roleOf, statusLabel, statusTone } from "@/lib/lease-view";
 import {
   checklistHash, deductionsHash, deductionsTotal, emptyChecklist, findList, saveList,
@@ -30,8 +30,7 @@ type Extra = {
 const ZERO_HASH = `0x${"0".repeat(64)}` as Hex;
 
 function itemLine(item: DeductionItem) {
-  try { return `${item.label || "Item"}: ${formatUsd(parseUsd(item.amountBaseUnits))}${item.note ? ` — ${item.note}` : ""}`; }
-  catch { return `${item.label || "Item"}: ${item.amountBaseUnits}${item.note ? ` — ${item.note}` : ""}`; }
+  return `${item.label}: ${formatTusd8(item.amountBaseUnits)}${item.note ? ` — ${item.note}` : ""}`;
 }
 
 function checklistText(entries: ChecklistEntry[]) {
@@ -83,7 +82,7 @@ export function MoveOut({ id }: { id: string }) {
   const end = extra?.end ?? 0n;
 
   const total = useMemo(() => {
-    try { return deductionsTotal(items.map((item) => ({ ...item, amountBaseUnits: String(parseUsd(item.amountBaseUnits || "0")) }))); }
+    try { return deductionsTotal(items.map((item) => ({ ...item, amountBaseUnits: String(parseTusd8(item.amountBaseUnits || "0")) }))); }
     catch { return null; }
   }, [items]);
 
@@ -129,7 +128,7 @@ export function MoveOut({ id }: { id: string }) {
     try {
       for (const item of clean) {
         if (!item.label.trim()) throw new Error("Every deduction needs a short label.");
-        const value = parseUsd(item.amountBaseUnits);
+        const value = parseTusd8(item.amountBaseUnits);
         if (value <= 0n) throw new Error("Every deduction needs an amount greater than zero.");
         amount += value;
         parsed.push({ ...item, amountBaseUnits: String(value) });
@@ -140,8 +139,8 @@ export function MoveOut({ id }: { id: string }) {
     }
     if (amount > BigInt(lease.reserveHeld)) { setError("The deductions are larger than the reserve held by the vault."); return; }
     const hash = deductionsHash(parsed, note);
-    const body = `${parsed.map(itemLine).join("\n")}${note ? `\n\nNote: ${note}` : ""}\n\nTotal: ${formatUsd(amount)}`;
-    saveList({ leaseId: id, hash, label: `Deductions of ${formatUsd(amount)}`, body, savedAt: Date.now() });
+    const body = `${parsed.map(itemLine).join("\n")}${note ? `\n\nNote: ${note}` : ""}\n\nTotal: ${formatTusd8(amount)}`;
+    saveList({ leaseId: id, hash, label: `Deductions of ${formatTusd8(amount)}`, body, savedAt: Date.now() });
     await run("Proposing the itemised deductions…", () => proposeDeductions(leaseId, amount, hash, signer!),
       "The proposal is on-chain. Send the itemised list to the tenant; the chain stores its fingerprint.");
   }
@@ -155,20 +154,20 @@ export function MoveOut({ id }: { id: string }) {
 
   async function accept() {
     if (!leaseId) return;
-    if (!window.confirm(`Accept the landlord's deduction of ${formatUsd(proposalAmount)}? The rest of the reserve returns to you.`)) return;
+    if (!window.confirm(`Accept the landlord's deduction of ${formatTusd8(proposalAmount)}? The rest of the reserve returns to you.`)) return;
     await run("Accepting the proposal…", () => acceptDeductions(leaseId, signer!), "The lease closed and the uncontested reserve returned to you.");
   }
 
   async function counter() {
     if (!leaseId) return;
     let value: bigint;
-    try { value = parseUsd(conceded); }
-    catch { setError("Enter the amount you agree the landlord should keep, like 25.00."); return; }
+    try { value = parseTusd8(conceded); }
+    catch { setError("Enter the amount you agree the landlord should keep in tUSD8, like 0.03."); return; }
     if (value > proposalAmount) { setError("You cannot concede more than the landlord proposed."); return; }
     if (value === proposalAmount) { await accept(); return; }
     const hash = deductionsHash([{ label: "Tenant concession", amountBaseUnits: String(value), note: counterNote }], counterNote);
-    const body = `Tenant concedes ${formatUsd(value)} of the ${formatUsd(proposalAmount)} proposed.${counterNote ? `\n\nReason: ${counterNote}` : ""}`;
-    saveList({ leaseId: id, hash, label: `Counter of ${formatUsd(value)}`, body, savedAt: Date.now() });
+    const body = `Tenant concedes ${formatTusd8(value)} of the ${formatTusd8(proposalAmount)} proposed.${counterNote ? `\n\nReason: ${counterNote}` : ""}`;
+    saveList({ leaseId: id, hash, label: `Counter of ${formatTusd8(value)}`, body, savedAt: Date.now() });
     await run("Countering the proposal…", () => counterDeductions(leaseId, value, hash, signer!),
       "Your concession was paid and the rest returned. The contested difference is now held in dispute.");
   }
@@ -176,13 +175,13 @@ export function MoveOut({ id }: { id: string }) {
   async function split() {
     if (!leaseId) return;
     let value: bigint;
-    try { value = parseUsd(landlordShare); }
-    catch { setError("Enter the landlord's share of the contested amount, like 2.50."); return; }
+    try { value = parseTusd8(landlordShare); }
+    catch { setError("Enter the landlord's share of the contested amount in tUSD8, like 0.02."); return; }
     const contested = BigInt(lease!.contested);
     if (value > contested) { setError("The landlord share cannot be larger than the contested amount."); return; }
     const proposed = extra?.dispute && extra.dispute[3] !== zeroAddress ? extra.dispute[2] : null;
     if (proposed !== null) {
-      if (value !== proposed) { setError(`The proposal on-chain is ${formatUsd(proposed)}. Confirm that amount or wait for the other party.`); return; }
+      if (value !== proposed) { setError(`The proposal on-chain is ${formatTusd8(proposed)}. Confirm that amount or wait for the other party.`); return; }
       await run("Confirming the split…", () => confirmSplit(leaseId, value, signer!), "The split was agreed and the lease closed.");
     } else {
       await run("Proposing the split…", () => proposeSplit(leaseId, value, signer!), "The other party can now confirm the split.");
@@ -264,7 +263,7 @@ export function MoveOut({ id }: { id: string }) {
 
       <div className="notice">
         <p>
-          The vault holds {formatUsd(lease.reserveHeld)}. Deductions need an itemised proposal and a fixed response window.
+          The vault holds {formatTusd8(lease.reserveHeld)}. Deductions need an itemised proposal and a fixed response window.
           Silence from the landlord returns the reserve; silence from the tenant accepts the proposal. A dispute locks only the
           contested amount.
         </p>
@@ -291,7 +290,7 @@ export function MoveOut({ id }: { id: string }) {
               <h2 id="active-heading">The lease is still active</h2>
               <div className="ledger">
                 <div className="ledger-row"><span className="label">Lease ends</span><span className="value">{end ? formatDateTime(end) : "—"}</span></div>
-                <div className="ledger-row"><span className="label">Reserve held</span><span className="value">{formatUsd(lease.reserveHeld)}</span></div>
+                <div className="ledger-row"><span className="label">Reserve held</span><span className="value">{formatTusd8(lease.reserveHeld)}</span></div>
               </div>
               {role === "landlord" ? (
                 <p className="small muted">
@@ -357,14 +356,14 @@ export function MoveOut({ id }: { id: string }) {
                 <h2 id="deductions-heading">Itemised deductions</h2>
                 <Countdown deadline={claimDeadline} now={data.now} prefix="Claim window" />
               </div>
-              <p className="lede">List only what is damaged, missing or unpaid. The reserve is {formatUsd(lease.reserveHeld)}. The tenant has {lease.responseWindow / 86_400} days to respond.</p>
+              <p className="lede">List only what is damaged, missing or unpaid. The reserve is {formatTusd8(lease.reserveHeld)}. The tenant has {lease.responseWindow / 86_400} days to respond.</p>
               <div className="stack" style={{ gap: 10 }}>
                 {items.map((item, index) => (
                   <div className="item-row" key={index}>
                     <div className="field"><label htmlFor={`item-${index}`}>Item</label>
                       <input id={`item-${index}`} placeholder="Kitchen worktop burn" value={item.label} onChange={(event) => updateItem(index, { label: event.target.value })} /></div>
-                    <div className="field"><label htmlFor={`amount-${index}`}>Amount</label>
-                      <input id={`amount-${index}`} inputMode="decimal" placeholder="25.00" value={item.amountBaseUnits} onChange={(event) => updateItem(index, { amountBaseUnits: event.target.value })} /></div>
+                    <div className="field"><label htmlFor={`amount-${index}`}>Amount in tUSD8</label>
+                      <input id={`amount-${index}`} inputMode="decimal" placeholder="0.08" value={item.amountBaseUnits} onChange={(event) => updateItem(index, { amountBaseUnits: event.target.value })} /></div>
                     <div className="field"><label htmlFor={`note-${index}`}>Evidence note</label>
                       <input id={`note-${index}`} placeholder="Photo taken at move-out" value={item.note} onChange={(event) => updateItem(index, { note: event.target.value })} /></div>
                     <button className="button ghost small" type="button" onClick={() => setItems((current) => current.length > 1 ? current.filter((_, at) => at !== index) : current)}>Remove</button>
@@ -373,7 +372,7 @@ export function MoveOut({ id }: { id: string }) {
               </div>
               <div className="row">
                 <button className="button secondary small" type="button" onClick={() => setItems((current) => [...current, { label: "", amountBaseUnits: "", note: "" }])}>Add another item</button>
-                <span className="small">Total <strong className="mono">{total === null ? "—" : formatUsd(total)}</strong></span>
+                <span className="small">Total <strong className="mono">{total === null ? "—" : formatTusd8(total)}</strong></span>
               </div>
               <div className="field"><label htmlFor="deduction-note">Overall note</label>
                 <textarea id="deduction-note" value={note} onChange={(event) => setNote(event.target.value)} placeholder="Anything the tenant should know about these items." /></div>
@@ -394,9 +393,9 @@ export function MoveOut({ id }: { id: string }) {
                 <Countdown deadline={respondBy} now={data.now} prefix="Response window" />
               </div>
               <div className="ledger">
-                <div className="ledger-row"><span className="label">Deductions proposed</span><span className="value">{formatUsd(proposalAmount)}</span></div>
-                <div className="ledger-row"><span className="label">Reserve held</span><span className="value">{formatUsd(lease.reserveHeld)}</span></div>
-                <div className="ledger-row"><span className="label">Would return to tenant</span><span className="value">{formatUsd(BigInt(lease.reserveHeld) - proposalAmount)}</span></div>
+                <div className="ledger-row"><span className="label">Deductions proposed</span><span className="value">{formatTusd8(proposalAmount)}</span></div>
+                <div className="ledger-row"><span className="label">Reserve held</span><span className="value">{formatTusd8(lease.reserveHeld)}</span></div>
+                <div className="ledger-row"><span className="label">Would return to tenant</span><span className="value">{formatTusd8(BigInt(lease.reserveHeld) - proposalAmount)}</span></div>
                 <div className="ledger-row"><span className="label">Item list fingerprint</span><span className="value mono tiny">{proposalHash}</span></div>
               </div>
               {savedProposalList ? (
@@ -410,7 +409,7 @@ export function MoveOut({ id }: { id: string }) {
               {canRespond ? (
                 <div className="stack" style={{ gap: 12 }}>
                   <div className="field">
-                    <label htmlFor="conceded">If you disagree, how much do you accept?</label>
+                    <label htmlFor="conceded">How much do you accept in tUSD8?</label>
                     <input id="conceded" inputMode="decimal" value={conceded} onChange={(event) => setConceded(event.target.value)} placeholder="0.00" />
                     <span className="hint">The uncontested remainder returns to you immediately. Only the difference is held in dispute.</span>
                   </div>
@@ -419,7 +418,7 @@ export function MoveOut({ id }: { id: string }) {
                     <textarea id="counter-note" value={counterNote} onChange={(event) => setCounterNote(event.target.value)} />
                   </div>
                   <div className="wizard-foot">
-                    <button className="button" onClick={() => void accept()} disabled={Boolean(busy)}>Accept {formatUsd(proposalAmount)}</button>
+                    <button className="button" onClick={() => void accept()} disabled={Boolean(busy)}>Accept {formatTusd8(proposalAmount)}</button>
                     <button className="button secondary" onClick={() => void counter()} disabled={Boolean(busy)}>Counter with my amount</button>
                   </div>
                 </div>
@@ -457,18 +456,18 @@ export function MoveOut({ id }: { id: string }) {
                 {extra?.dispute && <Countdown deadline={extra.dispute[1]} now={data.now} prefix="Hard timeout" />}
               </div>
               <div className="ledger">
-                <div className="ledger-row"><span className="label">Held in dispute</span><span className="value">{formatUsd(lease.contested)}</span></div>
-                <div className="ledger-row"><span className="label">Tenant already conceded</span><span className="value">{extra?.dispute ? formatUsd(extra.dispute[0]) : "—"}</span></div>
-                <div className="ledger-row"><span className="label">Proposed landlord share</span><span className="value">{proposedShare !== null ? formatUsd(proposedShare) : "None yet"}</span></div>
+                <div className="ledger-row"><span className="label">Held in dispute</span><span className="value">{formatTusd8(lease.contested)}</span></div>
+                <div className="ledger-row"><span className="label">Tenant already conceded</span><span className="value">{extra?.dispute ? formatTusd8(extra.dispute[0]) : "—"}</span></div>
+                <div className="ledger-row"><span className="label">Proposed landlord share</span><span className="value">{proposedShare !== null ? formatTusd8(proposedShare) : "None yet"}</span></div>
               </div>
               <p className="lede">If nobody agrees by the hard timeout, the contested amount is split equally. The lease then closes.</p>
               {(canProposeSplit || canConfirm) && (
                 <div className="stack" style={{ gap: 10 }}>
                   <div className="field">
-                    <label htmlFor="split-share">{canConfirm ? "Confirm the proposed landlord share" : "Landlord share of the contested amount"}</label>
+                    <label htmlFor="split-share">{canConfirm ? "Confirm the proposed share in tUSD8" : "Landlord share in tUSD8"}</label>
                     <input id="split-share" inputMode="decimal" value={landlordShare}
                       onChange={(event) => setLandlordShare(event.target.value)}
-                      placeholder={proposedShare !== null ? formatUsd(proposedShare).replace("$", "") : "2.50"} />
+                      placeholder={proposedShare !== null ? formatTusd8Input(proposedShare) : "0.02"} />
                     <span className="hint">The tenant receives the rest of the contested amount.</span>
                   </div>
                   <div className="wizard-foot">
@@ -479,7 +478,7 @@ export function MoveOut({ id }: { id: string }) {
                 </div>
               )}
               {proposedShare !== null && !canConfirm && role !== "observer" && (
-                <p className="small muted">You proposed {formatUsd(proposedShare)}. The other party can confirm it, or wait for the timeout.</p>
+                <p className="small muted">You proposed {formatTusd8(proposedShare)}. The other party can confirm it, or wait for the timeout.</p>
               )}
               {canTimeout && (
                 <button className="button secondary" onClick={() => void run("Applying the dispute timeout…", () => finalizeTimeout(leaseId, signer!), "The timeout split was applied and the lease closed.")} disabled={Boolean(busy) || !signer}>
@@ -511,10 +510,10 @@ export function MoveOut({ id }: { id: string }) {
           </div>
           <div className="stack" style={{ gap: 4 }}>
             <span className="small muted">Reserve held by the vault</span>
-            <span className="aside-total">{formatUsd(lease.reserveHeld)}</span>
+            <span className="aside-total">{formatTusd8(lease.reserveHeld)}</span>
           </div>
           <div className="ledger">
-            <div className="ledger-row"><span className="label">Contested</span><span className="value">{formatUsd(lease.contested)}</span></div>
+            <div className="ledger-row"><span className="label">Contested</span><span className="value">{formatTusd8(lease.contested)}</span></div>
             <div className="ledger-row"><span className="label">Move-out started</span><span className="value">{lease.moveOutAt ? formatDate(lease.moveOutAt) : "Not yet"}</span></div>
             <div className="ledger-row"><span className="label">Claim window ends</span><span className="value">{lease.moveOutAt ? formatDateTime(claimDeadline) : "—"}</span></div>
             <div className="ledger-row"><span className="label">Response window</span><span className="value">{lease.responseWindow / 86_400} days</span></div>

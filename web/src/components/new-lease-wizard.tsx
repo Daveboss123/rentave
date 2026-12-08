@@ -6,7 +6,7 @@ import type { Address, Hex } from "viem";
 import { cancelLease, createLease } from "@/lib/actions";
 import { getInviteEnvelope, saveDocument } from "@/lib/api";
 import { readLease } from "@/lib/chain";
-import { formatUsd, parseUsd } from "@/lib/format";
+import { formatTusd8, parseTusd8 } from "@/lib/format";
 import { useSession } from "@/lib/session";
 import { buildTerms, canonicalTerms, decryptDocument, encryptDocument, newInviteKey, parseTerms, termsHash, TERM_DEFAULTS, type TermsInput } from "@/lib/terms";
 import { useWallet } from "@/lib/wallet";
@@ -28,7 +28,7 @@ function stepProblem(step: number, form: TermsInput): string | null {
       if (form.rules.trim().length > 1_200) return "Keep the house rules under 1,200 characters.";
     }
     if (step === 2) {
-      const rent = parseUsd(form.rent);
+      const rent = parseTusd8(form.rent);
       if (rent <= 0n) return "Enter a monthly rent greater than zero.";
       const months = Number(form.months);
       if (!Number.isInteger(months) || months < 1 || months > 36) return "Choose between 1 and 36 months.";
@@ -111,7 +111,7 @@ export function NewLeaseWizard() {
 
   const amounts = useMemo(() => {
     try {
-      const rent = parseUsd(form.rent);
+      const rent = parseTusd8(form.rent);
       const reserve = rent * BigInt(form.reserveMonths || "0");
       return { rent, reserve, dueNow: rent + reserve, total: rent * BigInt(Number(form.months) || 0) };
     } catch { return null; }
@@ -341,8 +341,8 @@ export function NewLeaseWizard() {
               <div className="field-row">
                 <div className="field">
                   <label htmlFor="rent">Monthly rent in tUSD8</label>
-                  <input id="rent" inputMode="decimal" value={form.rent} onChange={(event) => update("rent", event.target.value)} placeholder="1200.00" />
-                  <span className="hint">Test dollars only. Six decimals are supported.</span>
+                  <input id="rent" inputMode="decimal" value={form.rent} onChange={(event) => update("rent", event.target.value)} placeholder="0.10" aria-describedby="rent-hint" />
+                  <span id="rent-hint" className="hint">Enter test tokens, not naira. Use up to six decimals.</span>
                 </div>
                 <div className="field">
                   <label htmlFor="months">Number of months</label>
@@ -366,9 +366,9 @@ export function NewLeaseWizard() {
               {amounts && amounts.rent > 0n && (
                 <div className="panel-soft" style={{ display: "grid", gap: 6 }}>
                   <span className="serial">Tenant pays on acceptance</span>
-                  <span className="aside-total">{formatUsd(amounts.dueNow)}</span>
-                  <p className="small muted">Reserve {formatUsd(amounts.reserve)} plus the first month {formatUsd(amounts.rent)}, then {formatUsd(amounts.rent)} each month.</p>
-                  <p className="small muted">Over {form.months} months the rent totals {formatUsd(amounts.total)}. The reserve comes back at move-out after any agreed deductions.</p>
+                  <span className="aside-total">{formatTusd8(amounts.dueNow)}</span>
+                  <p className="small muted">Reserve {formatTusd8(amounts.reserve)} plus the first month {formatTusd8(amounts.rent)}, then {formatTusd8(amounts.rent)} each month.</p>
+                  <p className="small muted">Over {form.months} months the rent totals {formatTusd8(amounts.total)}. The reserve comes back at move-out after any agreed deductions.</p>
                 </div>
               )}
             </section>
@@ -441,13 +441,13 @@ export function NewLeaseWizard() {
             <span className="serial">Agreement summary</span>
           </div>
           <div className="stack" style={{ gap: 4 }}>
-            <span className="small muted">Tenant pays now</span>
-            <span className="aside-total">{amounts ? formatUsd(amounts.dueNow) : "—"}</span>
-            <span className="small muted">Reserve {amounts ? formatUsd(amounts.reserve) : "—"} + first month {amounts ? formatUsd(amounts.rent) : "—"}</span>
+            <span className="small muted">Tenant pays on acceptance</span>
+            <span className="aside-total">{amounts ? formatTusd8(amounts.dueNow) : "—"}</span>
+            <span className="small muted">Reserve {amounts ? formatTusd8(amounts.reserve) : "—"} + first month {amounts ? formatTusd8(amounts.rent) : "—"}</span>
           </div>
           <hr className="rule" />
           <div className="ledger">
-            <div className="ledger-row"><span className="label">Then each month</span><span className="value">{amounts ? formatUsd(amounts.rent) : "—"}</span></div>
+            <div className="ledger-row"><span className="label">Then each month</span><span className="value">{amounts ? formatTusd8(amounts.rent) : "—"}</span></div>
             <div className="ledger-row"><span className="label">Lease length</span><span className="value">{form.months || "—"} months</span></div>
             <div className="ledger-row"><span className="label">Reserve</span><span className="value">{form.reserveMonths}× rent</span></div>
             <div className="ledger-row"><span className="label">Starts</span><span className="value">When accepted</span></div>

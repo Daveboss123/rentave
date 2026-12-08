@@ -9,7 +9,7 @@ import {
 } from "@/lib/actions";
 import { createShare, getDocument } from "@/lib/api";
 import { readChecklistHash, readDispute, readLeaseEnd, readProposal } from "@/lib/chain";
-import { formatDate, formatDateTime, formatUsd, shortAddress } from "@/lib/format";
+import { formatDate, formatDateTime, formatTusd8, shortAddress } from "@/lib/format";
 import { nextAction, roleOf, statusLabel, statusTone } from "@/lib/lease-view";
 import { rememberShare } from "@/lib/shares";
 import { useSession } from "@/lib/session";
@@ -48,7 +48,7 @@ const EVENT_TITLES: Record<string, string> = {
 };
 
 function money(value: unknown) {
-  return typeof value === "string" && /^\d+$/.test(value) ? formatUsd(value) : null;
+  return typeof value === "string" && /^\d+$/.test(value) ? formatTusd8(value) : null;
 }
 
 function describeEvent(name: string, args: Record<string, unknown>): string | null {
@@ -246,8 +246,8 @@ export function LeaseRoom({ id }: { id: string }) {
       {error && <div className="error-box" role="alert" style={{ marginTop: "var(--space-4)" }}><p>{error}</p></div>}
 
       <div className="stat-strip" style={{ marginTop: "var(--space-5)" }}>
-        <div className="stat"><span className="stat-label">Monthly rent</span><span className="stat-value">{formatUsd(lease.rent)}</span></div>
-        <div className="stat"><span className="stat-label">Reserve</span><span className="stat-value">{formatUsd(lease.reserveHeld)} / {formatUsd(lease.reserveTarget)}</span></div>
+        <div className="stat"><span className="stat-label">Monthly rent</span><span className="stat-value">{formatTusd8(lease.rent)}</span></div>
+        <div className="stat"><span className="stat-label">Reserve held</span><span className="stat-value">{formatTusd8(lease.reserveHeld)}</span><span className="stat-sub">Target: {formatTusd8(lease.reserveTarget)}</span></div>
         <div className="stat"><span className="stat-label">Periods paid</span><span className="stat-value">{paidCount} / {lease.numPeriods}</span></div>
         <div className="stat"><span className="stat-label">Next</span><span className="stat-value">{nextPeriod ? `P${nextPeriod.period + 1}` : "None due"}</span></div>
       </div>
@@ -304,7 +304,7 @@ export function LeaseRoom({ id }: { id: string }) {
                       <span className="small">Period {period.period + 1}, due {formatDate(period.due)}</span>
                       <button className="button secondary small" disabled={Boolean(busy) || BigInt(lease.reserveHeld) < BigInt(lease.rent)}
                         onClick={() => void run(`Claiming period ${period.period + 1} from the reserve…`, () => claimMissedRent(leaseId, period.period, signer!))}>
-                        Claim {formatUsd(lease.rent)}
+                         Claim {formatTusd8(lease.rent)}
                       </button>
                     </div>
                   ))}
@@ -333,7 +333,7 @@ export function LeaseRoom({ id }: { id: string }) {
                           {period.state === "covered" ? "Covered by reserve" : period.state === "upcoming" ? "Upcoming" : period.state[0].toUpperCase() + period.state.slice(1)}
                         </StatusChip>
                       </td>
-                      <td className="money">{formatUsd(lease.rent)}</td>
+                      <td className="money">{formatTusd8(lease.rent)}</td>
                       <td>
                         {role === "tenant" && lease.status === 1 && (period.state === "due" || period.state === "overdue") && (
                           <Link className="button small" href={`/app/leases/${id}/pay?period=${period.period}`}>Pay</Link>
@@ -372,11 +372,11 @@ export function LeaseRoom({ id }: { id: string }) {
               <div className="ledger">
                 <div className="ledger-row"><span className="label">Move-out started</span><span className="value">{lease.moveOutAt ? formatDateTime(lease.moveOutAt) : "—"}</span></div>
                 <div className="ledger-row"><span className="label">Condition checklist</span><span className="value">{extra?.checklist && extra.checklist !== `0x${"0".repeat(64)}` ? `${extra.checklist.slice(0, 10)}…` : "Not recorded"}</span></div>
-                <div className="ledger-row"><span className="label">Deductions proposed</span><span className="value">{proposalOpen && extra?.proposal ? formatUsd(extra.proposal[0]) : "None yet"}</span></div>
+                <div className="ledger-row"><span className="label">Deductions proposed</span><span className="value">{proposalOpen && extra?.proposal ? formatTusd8(extra.proposal[0]) : "None yet"}</span></div>
               </div>
               {proposalOpen && extra?.proposal && (
                 <div className="notice">
-                  <p>The landlord proposed {formatUsd(extra.proposal[0])} in deductions. The response window closes {formatDateTime(extra.proposal[2])}.</p>
+                  <p>The landlord proposed {formatTusd8(extra.proposal[0])} in deductions. The response window closes {formatDateTime(extra.proposal[2])}.</p>
                 </div>
               )}
               <div className="row">
@@ -406,9 +406,9 @@ export function LeaseRoom({ id }: { id: string }) {
                 {extra?.dispute && <Countdown deadline={extra.dispute[1]} now={data.now} prefix="Hard timeout" />}
               </div>
               <div className="ledger">
-                <div className="ledger-row"><span className="label">Held in dispute</span><span className="value">{formatUsd(lease.contested)}</span></div>
-                <div className="ledger-row"><span className="label">Tenant conceded</span><span className="value">{extra?.dispute ? formatUsd(extra.dispute[0]) : "—"}</span></div>
-                <div className="ledger-row"><span className="label">Proposed landlord share</span><span className="value">{extra?.dispute && extra.dispute[3] !== zeroAddress ? formatUsd(extra.dispute[2]) : "None yet"}</span></div>
+                <div className="ledger-row"><span className="label">Held in dispute</span><span className="value">{formatTusd8(lease.contested)}</span></div>
+                <div className="ledger-row"><span className="label">Tenant conceded</span><span className="value">{extra?.dispute ? formatTusd8(extra.dispute[0]) : "—"}</span></div>
+                <div className="ledger-row"><span className="label">Proposed landlord share</span><span className="value">{extra?.dispute && extra.dispute[3] !== zeroAddress ? formatTusd8(extra.dispute[2]) : "None yet"}</span></div>
               </div>
               <p className="small muted">If nobody agrees by the hard timeout, the contested amount is split equally.</p>
               <div className="row">
@@ -451,9 +451,9 @@ export function LeaseRoom({ id }: { id: string }) {
           <section className="rail-card" aria-labelledby="details-heading">
             <h2 id="details-heading">Lease details</h2>
             <div className="ledger">
-              <div className="ledger-row"><span className="label">Monthly rent</span><span className="value">{formatUsd(lease.rent)}</span></div>
-              <div className="ledger-row"><span className="label">Reserve held</span><span className="value">{formatUsd(lease.reserveHeld)}</span></div>
-              <div className="ledger-row"><span className="label">Reserve target</span><span className="value">{formatUsd(lease.reserveTarget)}</span></div>
+              <div className="ledger-row"><span className="label">Monthly rent</span><span className="value">{formatTusd8(lease.rent)}</span></div>
+              <div className="ledger-row"><span className="label">Reserve held</span><span className="value">{formatTusd8(lease.reserveHeld)}</span></div>
+              <div className="ledger-row"><span className="label">Reserve target</span><span className="value">{formatTusd8(lease.reserveTarget)}</span></div>
               <div className="ledger-row"><span className="label">Periods</span><span className="value">{lease.numPeriods}</span></div>
               <div className="ledger-row"><span className="label">Started</span><span className="value">{lease.start ? formatDate(lease.start) : "Not yet"}</span></div>
               <div className="ledger-row"><span className="label">Ends</span><span className="value">{extra?.end ? formatDate(extra.end) : "—"}</span></div>

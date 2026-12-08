@@ -19,6 +19,8 @@ Independently checked both receipts, runtime code, and the vault's immutable tok
 - **Recorded demo (replays the receipts below):** <https://rentave-app.vercel.app/demo>
 - **Source:** <https://github.com/Daveboss123/rentave> at web deployment commit `ad0c806cb6e7ae6b269cb7cd16f8307bfd10b907`
 
+The homepage’s Lagos example uses naira for illustration. Lease 1 and the receipts below use exact tUSD8 test-token amounts; no exchange rate or conversion links the two.
+
 The product and repository were renamed from Rent Vault to Rentave after the contracts were deployed. The contracts above still come from commit `d7699f80e5a278f2432a09f82a9545e832c27c9b`; their addresses, bytecode and deployment blocks did not change. The rename only affects off-chain names: site copy, document hash domains (`rentave-checklist-v1`, `rentave-deductions-v1`) and the shared storage namespace. The old Vercel project hostnames redirect to the canonical host.
 
 <!-- aevum-lifecycle:start -->

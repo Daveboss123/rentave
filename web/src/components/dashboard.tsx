@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { readChainTime, readLease, readLeaseIds, readPeriods, readTokenBalance, type Lease, type PeriodView } from "@/lib/chain";
-import { formatDate, formatUsd, shortAddress } from "@/lib/format";
+import { formatDate, formatTusd8, shortAddress } from "@/lib/format";
 import { nextAction, roleOf, statusLabel, statusTone, type NextAction, type Role } from "@/lib/lease-view";
 import { useSession } from "@/lib/session";
 import { useWallet } from "@/lib/wallet";
@@ -104,7 +104,7 @@ export function Dashboard() {
 
       <div className="dash-meta">
         <span><UiIcon name="wallet" size={16} /> <span className="mono">{shortAddress(wallet.address)}</span></span>
-        <span>Balance <strong>{state.balance !== null ? `${formatUsd(state.balance)} tUSD8` : "—"}</strong></span>
+        <span>Balance <strong>{state.balance !== null ? formatTusd8(state.balance) : "—"}</strong></span>
         <span>{state.now ? `Chain time ${formatDate(state.now)}` : state.error ? "Chain unavailable" : "Reading Aevum…"}</span>
         <button className="button secondary small" onClick={() => void load()} disabled={state.loading}>
           <UiIcon name="refresh" size={16} /> {state.loading ? "Refreshing…" : "Refresh"}
@@ -129,8 +129,8 @@ export function Dashboard() {
       {!initialLoad && !state.error && (
         <div className="stat-strip dashboard-stats" aria-label="Active lease totals">
           <div className="stat"><span className="stat-label">Active leases</span><span className="stat-value">{active.length}</span></div>
-          <div className="stat"><span className="stat-label">Monthly rent</span><span className="stat-value">{formatUsd(monthly)}</span></div>
-          <div className="stat"><span className="stat-label">Reserve held</span><span className="stat-value">{formatUsd(held)}<span className="stat-sub"> of {formatUsd(target)}</span></span></div>
+          <div className="stat"><span className="stat-label">Monthly rent</span><span className="stat-value">{formatTusd8(monthly)}</span></div>
+          <div className="stat"><span className="stat-label">Reserve held</span><span className="stat-value">{formatTusd8(held)}</span><span className="stat-sub">Target: {formatTusd8(target)}</span></div>
           <div className="stat"><span className="stat-label">Next rent</span><span className="stat-value">{nextDue ? formatDate(nextDue.due) : "None due"}</span></div>
         </div>
       )}
@@ -170,8 +170,8 @@ export function Dashboard() {
                   <p className="queue-action"><span className="queue-label">{action.label}</span>{action.title}</p>
                   <p className="queue-desc">{action.description}</p>
                   <p className="queue-meta mono">
-                    <span>Rent {formatUsd(lease.rent)}</span>
-                    <span>Reserve {formatUsd(lease.reserveHeld)} of {formatUsd(lease.reserveTarget)}</span>
+                     <span>Rent {formatTusd8(lease.rent)}</span>
+                     <span>Reserve {formatTusd8(lease.reserveHeld)} of {formatTusd8(lease.reserveTarget)}</span>
                     <span>{paid} of {lease.numPeriods} paid</span>
                   </p>
                 </div>

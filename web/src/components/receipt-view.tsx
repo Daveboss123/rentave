@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import type { Hash } from "viem";
 import { readReceipt } from "@/lib/chain";
-import { formatDateTime, formatUsd, shortAddress } from "@/lib/format";
+import { formatDateTime, formatTusd8, shortAddress } from "@/lib/format";
 import { CopyButton } from "./copy-button";
 import { ErrorBlock, LoadingBlock, StatusChip } from "./lease-parts";
 
@@ -88,7 +88,7 @@ function readable(key: string, value: unknown): string | null {
     : typeof value === "string" && /^\d+$/.test(value) ? BigInt(value) : null;
   if (key === "leaseId" && numeric !== null) return `RA-${numeric.toString().padStart(4, "0")}`;
   if (key === "period" && numeric !== null) return `Period ${Number(numeric) + 1}`;
-  if (MONEY.has(key) && numeric !== null) return formatUsd(numeric);
+  if (MONEY.has(key) && numeric !== null) return formatTusd8(numeric);
   if (TIME.has(key) && numeric !== null) return formatDateTime(numeric);
   if (typeof value !== "string") return String(value);
   if (value === "0x0000000000000000000000000000000000000000") return "None yet";

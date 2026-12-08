@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import type { Address, Hash } from "viem";
 import { readShare } from "@/lib/api";
 import { deployment, publicClient, readChainTime, readEvents, readLease, readPeriods, type FeedEvent, type Lease, type PeriodView } from "@/lib/chain";
-import { formatDate, formatDateTime, formatUsd, shortAddress } from "@/lib/format";
+import { formatDate, formatDateTime, formatTusd8, shortAddress } from "@/lib/format";
 import { ErrorBlock, LoadingBlock, PeriodRibbon, StatusChip } from "./lease-parts";
 
 type SharedRecordData = {
@@ -136,7 +136,7 @@ export function SharedRecord({ token }: { token: string }) {
                   <td>P{period.period + 1}</td>
                   <td>{period.due > 0n ? formatDate(period.due) : "When accepted"}</td>
                   <td><StatusChip tone={period.state === "paid" ? "paid" : period.state === "covered" ? "accent" : period.state === "overdue" ? "late" : "neutral"}>{period.state === "covered" ? "Covered by reserve" : period.state[0].toUpperCase() + period.state.slice(1)}</StatusChip></td>
-                  <td className="money">{formatUsd(lease.rent)}</td>
+                  <td className="money">{formatTusd8(lease.rent)}</td>
                 </tr>
               ))}
             </tbody>

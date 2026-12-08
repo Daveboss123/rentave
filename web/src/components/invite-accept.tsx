@@ -8,7 +8,7 @@ import { acceptLease, inviteSignature } from "@/lib/actions";
 import { getInviteEnvelope } from "@/lib/api";
 import { readLease, readTokenBalance, type Lease } from "@/lib/chain";
 import { chainErrorMessage } from "@/lib/use-lease";
-import { formatUsd, shortAddress } from "@/lib/format";
+import { formatTusd8, shortAddress } from "@/lib/format";
 import { decryptDocument, parseTerms, termsHash, termsSummary, type LeaseTerms } from "@/lib/terms";
 import { useWallet } from "@/lib/wallet";
 import { CopyButton } from "./copy-button";
@@ -186,11 +186,11 @@ export function InviteAccept({ id }: { id: string }) {
           {summary && (
             <>
               <div className="stack" style={{ gap: 4 }}>
-                <span className="aside-total">{formatUsd(summary.dueNow)}</span>
-                <span className="small muted">Reserve {formatUsd(summary.reserve)} plus the first month {formatUsd(summary.rent)}, which goes to the landlord.</span>
+                <span className="aside-total">{formatTusd8(summary.dueNow)}</span>
+                <span className="small muted">Reserve {formatTusd8(summary.reserve)} plus the first month {formatTusd8(summary.rent)}, which goes to the landlord.</span>
               </div>
               <div className="ledger">
-                <div className="ledger-row"><span className="label">Then each month</span><span className="value">{formatUsd(summary.rent)}</span></div>
+                <div className="ledger-row"><span className="label">Then each month</span><span className="value">{formatTusd8(summary.rent)}</span></div>
                 <div className="ledger-row"><span className="label">Lease length</span><span className="value">{terms?.money.periods} months</span></div>
                 <div className="ledger-row"><span className="label">Reserve returns</span><span className="value">At move-out</span></div>
               </div>
@@ -214,16 +214,16 @@ export function InviteAccept({ id }: { id: string }) {
             ) : (
               <>
                 <p>
-                  <strong>You pay {summary ? formatUsd(summary.dueNow) : "the amount above"} now:</strong>{" "}
-                  a {summary ? formatUsd(summary.reserve) : "reserve"} reserve held by the vault, and{" "}
-                  {summary ? formatUsd(summary.rent) : "the first month"} for the first month, which goes straight to the landlord.
+                  <strong>You pay {summary ? formatTusd8(summary.dueNow) : "the amount above"} now:</strong>{" "}
+                  {summary ? `${formatTusd8(summary.reserve)} to the reserve` : "the reserve"} held by the vault, and{" "}
+                  {summary ? `${formatTusd8(summary.rent)} in rent` : "rent"} for the first month, which goes straight to the landlord.
                 </p>
                 {balance !== null && (
-                  <p className="small muted">Your tUSD8 balance is {formatUsd(balance)}.</p>
+                  <p className="small muted">Wallet balance: {formatTusd8(balance)}</p>
                 )}
                 {short && (
                   <div className="notice warn">
-                    <p>This wallet does not have enough test dollars. Ask for test tokens with <span className="mono">/faucet {wallet.address}</span> in the QDay Discord, then refresh.</p>
+                    <p>This wallet does not have enough tUSD8. Ask for test tokens with <span className="mono">/faucet {wallet.address}</span> in the QDay Discord, then refresh.</p>
                     <div className="row" style={{ marginTop: 8 }}><CopyButton value={`/faucet ${wallet.address}`} label="Copy faucet command" /></div>
                   </div>
                 )}

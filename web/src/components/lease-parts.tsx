@@ -3,7 +3,7 @@
 import type { ReactNode } from "react";
 import type { Address, Hex } from "viem";
 import type { PeriodView } from "@/lib/chain";
-import { formatDate, formatUsd, shortAddress } from "@/lib/format";
+import { formatDate, formatTusd8, shortAddress } from "@/lib/format";
 
 export function PeriodRibbon({ periods }: { periods: PeriodView[] }) {
   return (
@@ -33,13 +33,13 @@ export function ReserveGauge({ held, target }: { held: bigint; target: bigint })
   const marker = Math.min(100, (Number(target) / max) * 100);
   return (
     <div className="reserve-gauge">
-      <div className="reserve-track" role="img" aria-label={`Reserve ${formatUsd(held)} held of ${formatUsd(target)} target`}>
+      <div className="reserve-track" role="img" aria-label={`Reserve ${formatTusd8(held)} held of ${formatTusd8(target)} target`}>
         <div className="reserve-fill" style={{ width: `${fill}%` }} />
         <div className="reserve-target" style={{ left: `${marker}%` }} />
       </div>
       <div className="reserve-meta">
-        <span><span className="mono">{formatUsd(held)}</span> held</span>
-        <span><span className="mono">{formatUsd(target)}</span> target</span>
+        <span><span className="mono">{formatTusd8(held)}</span> held</span>
+        <span><span className="mono">{formatTusd8(target)}</span> target</span>
       </div>
     </div>
   );

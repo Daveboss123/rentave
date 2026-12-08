@@ -1,5 +1,5 @@
 import type { PeriodView, Lease } from "./chain";
-import { formatDate, formatUsd } from "./format";
+import { formatDate, formatTusd8 } from "./format";
 
 export type Role = "landlord" | "tenant" | "observer";
 export type NextAction = { title: string; description: string; href?: string; cta?: string; tone: "accent" | "due" | "late" | "paid" | "neutral"; label: string };
@@ -23,10 +23,10 @@ export function nextAction(lease: Lease, id: bigint, role: Role, periods: Period
   if (lease.status === 1) {
     if (role === "tenant") {
       if (unsettled && (unsettled.state === "due" || unsettled.state === "overdue")) {
-        return { label: unsettled.state === "overdue" ? "Overdue" : "Due", title: `Pay ${formatUsd(lease.rent)} rent`, description: `Period ${unsettled.period + 1} was due ${formatDate(unsettled.due)}. One signature sends it straight to the landlord.`, href: `/app/leases/${id}/pay?period=${unsettled.period}`, cta: "Pay rent", tone: unsettled.state === "overdue" ? "late" : "due" };
+        return { label: unsettled.state === "overdue" ? "Overdue" : "Due", title: `Pay ${formatTusd8(lease.rent)} in rent`, description: `Period ${unsettled.period + 1} was due ${formatDate(unsettled.due)}. One signature sends it straight to the landlord.`, href: `/app/leases/${id}/pay?period=${unsettled.period}`, cta: "Pay rent", tone: unsettled.state === "overdue" ? "late" : "due" };
       }
       if (deficit > 0n) {
-        return { label: "Reserve", title: "Top up the reserve", description: `The reserve is ${formatUsd(BigInt(lease.reserveHeld))} of ${formatUsd(BigInt(lease.reserveTarget))}. A top-up clears the cure deadline.`, href: `/app/leases/${id}`, cta: "Top up", tone: "due" };
+        return { label: "Reserve", title: "Top up the reserve", description: `The reserve is ${formatTusd8(lease.reserveHeld)} of ${formatTusd8(lease.reserveTarget)}. Reaching the target clears the cure deadline.`, href: `/app/leases/${id}`, cta: "Top up", tone: "due" };
       }
       return { label: "Active", title: "Rent is up to date", description: unsettled ? `The next rent is due ${formatDate(unsettled.due)}.` : "Every period is settled. The lease is waiting for move-out.", tone: "paid" };
     }

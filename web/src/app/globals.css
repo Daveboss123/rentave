@@ -544,7 +544,7 @@ p { margin: 0; }
   background: var(--accent);
 }
 .reserve-target { position: absolute; top: -2px; bottom: -2px; width: 2px; background: var(--ink); }
-.reserve-meta { display: flex; justify-content: space-between; gap: var(--space-3); font-size: var(--text-sm); color: var(--ink-2); }
+.reserve-meta { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--space-3); font-size: var(--text-sm); color: var(--ink-2); }
 
 /* ------------------------------------------------------------------ */
 /* Action card + countdown + status                                   */
@@ -1156,7 +1156,7 @@ table.plain td.money { white-space: nowrap; text-align: right; }
 .wizard { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 0.85fr); gap: var(--space-7); align-items: start; }
 .wizard-form { display: grid; gap: var(--space-6); min-width: 0; }
 .wizard-aside, .invite-side { display: grid; gap: var(--space-4); align-content: start; position: sticky; top: 88px; }
-.aside-total { font-size: var(--text-2xl); letter-spacing: -0.045em; line-height: 1.1; }
+.aside-total { font-size: clamp(1.875rem, 3.4vw, var(--text-2xl)); letter-spacing: -0.045em; line-height: 1.1; overflow-wrap: anywhere; }
 .aside-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-3); flex-wrap: wrap; }
 .wizard-aside h2 { font-size: var(--text-md); }
 .step-block { display: grid; gap: var(--space-4); min-width: 0; }

@@ -256,8 +256,8 @@ Tenant opens **My rent record**, chooses a period and **Create share link**. The
 
 | Parameter | Production default | Contract bound | Demo-mode value |
 |---|---|---|---|
-| Rent per period | set by landlord | > 0 | $0.10 |
-| Reserve target | 2 × rent | 1×–3× rent | $0.20 |
+| Rent per period | set by landlord | > 0 | 0.10 tUSD8 |
+| Reserve target | 2 × rent | 1×–3× rent | 0.20 tUSD8 |
 | Number of periods | 12 | 1–36 | 3–4 |
 | Period length | 30 days | ≥ 60 seconds | 120 seconds |
 | Grace after due | 5 days | ≤ period | 30 seconds |
@@ -705,7 +705,7 @@ Leases outlive today's signature schemes, so a record signed only with elliptic 
 
 - It uses the same contract and the same UI components as the real app. It is a guided scenario, not a mock.
 - A clearly visible label: **"Demo mode — a month lasts 2 minutes. Test tokens only."**
-- Amounts are cents (rent $0.10, reserve $0.20) because faucet funds are limited.
+- The recorded run uses 0.10 tUSD8 per period and a 0.20 tUSD8 reserve. The homepage’s naira figures illustrate the local rental context; they are not a conversion or a settlement currency.
 - A **"Verified run"** tab shows a previously recorded full lifecycle with every transaction hash and explorer link, so the page still proves the product if the demo wallets run out of funds.
 
 ### 19.2 Scenario script

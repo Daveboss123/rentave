@@ -1,7 +1,7 @@
 import { generatePrivateKey, privateKeyToAccount } from "viem/accounts";
 import { hexToBytes, keccak256, toHex, type Address, type Hex } from "viem";
 import { canonicalJson } from "./canonical";
-import { clampInt, parseUsd } from "./format";
+import { clampInt, parseTusd8 } from "./format";
 
 export type LeaseTerms = {
   version: "1";
@@ -35,7 +35,7 @@ function text(value: string, label: string, maximum: number) {
 
 /** Build the exact object that is hashed into the lease. Keep this deterministic. */
 export function buildTerms(input: TermsInput, landlord: Address, party: { tenant?: Address; inviteSigner?: Address }): LeaseTerms {
-  const rent = parseUsd(input.rent);
+  const rent = parseTusd8(input.rent);
   if (rent <= 0n) throw new Error("Enter a monthly rent greater than zero.");
   const months = clampInt(input.months, 1, 36, "Lease length");
   const reserveMonths = clampInt(input.reserveMonths, 1, 3, "Reserve");

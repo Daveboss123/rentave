@@ -22,6 +22,8 @@ Tenants are often asked for a year of rent up front and a deposit that is hard t
 
 The reserve is a predefined buffer against a missed month. It is **not insurance**, does not guarantee recovery of every unpaid month, and does not automatically verify damage. A hash proves a list has not changed; it does not prove the list is true.
 
+The Lagos example uses **₦400,000 per month** and an **₦800,000 reserve** to show how a tenancy could be structured. The recorded run uses **0.10 tUSD8 per rent period** and a **0.20 tUSD8 reserve** on Aevum Testnet. These are separate examples, not equivalent amounts. Rentave does not convert or transfer naira.
+
 ## QDay / Aevum
 
 - Network: Aevum Testnet, chain ID **44005**

@@ -115,7 +115,7 @@ export default function DocsPage() {
               <p><strong>Not audited.</strong> This is testnet software written for a builder challenge. Do not use it with real money.</p>
             </div>
             <ul className="docs-list">
-              <li>The token is tUSD8 on Aevum Testnet. Test tokens only; no real money moves.</li>
+              <li>Rent, reserves and settlements use tUSD8 on Aevum Testnet. Naira prices on the homepage are illustrative; Rentave does not convert currencies or transfer naira.</li>
               <li>The reserve is a predefined buffer against a missed month, not insurance; it cannot guarantee every unpaid month is recovered.</li>
               <li>A deduction hash proves the itemised list has not changed. It does not prove the damage happened, and the contract cannot verify a photograph.</li>
               <li>The contract has no admin key, no upgrade path and no pause switch. A bug cannot be patched in place.</li>

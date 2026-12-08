@@ -4,6 +4,8 @@ import { LeasePlan } from "@/components/lease-plan";
 import { UiIcon } from "@/components/ui-icon";
 import { demoEvidence } from "@/lib/demo-evidence";
 import { demoScenario } from "@/lib/demo-story";
+import { formatNaira, formatTusd8 } from "@/lib/format";
+import { lagosExample } from "@/lib/lagos-example";
 
 const vaultUrl = `https://explorer-test.qday.info/address/${aevumDeployment.vault.address}`;
 const acceptance = demoEvidence.transactions[2];
@@ -15,6 +17,7 @@ const workflow = [
 ] as const;
 
 const questions = [
+  ["Do I pay in naira or tUSD8?", "The Lagos prices are an illustration in naira. Lease payments, reserves and settlements on Aevum Testnet use tUSD8. Rentave does not convert or move naira."],
   ["Do I need a gas token?", "No. Both parties sign messages for lease actions, and the relayer pays the network fee on Aevum Testnet."],
   ["Where does the reserve live?", "In the lease vault, not the landlord’s wallet. A missed-rent claim can move exactly one month’s rent after the grace period, if the reserve can cover it."],
   ["What if the landlord goes silent at move-out?", "If the landlord starts move-out but does not propose deductions in time, anyone can release the reserve to the tenant. If a proposal goes unanswered, the contract’s response deadline applies."],
@@ -24,13 +27,13 @@ const questions = [
 
 function LeaseShowcase() {
   return (
-    <figure className="lease-showcase" aria-label="Lease room preview using recorded testnet data">
+    <figure className="lease-showcase" aria-label="Illustrative Lagos lease priced in Nigerian naira">
       <LeasePlan className="showcase-plan" />
       <div className="showcase-frame">
         <div className="showcase-toolbar">
           <img src="/brand/rentave-mark.png" width="192" height="192" alt="" />
           <span>Lease room</span>
-          <span className="showcase-reference">RA-0001</span>
+          <span className="showcase-reference">NGN</span>
         </div>
         <div className="showcase-body">
           <div className="showcase-title">
@@ -38,18 +41,18 @@ function LeaseShowcase() {
               <p>{demoScenario.property}</p>
               <span>{demoScenario.landlord}, landlord <span aria-hidden="true">/</span> {demoScenario.tenant}, tenant</span>
             </div>
-            <span className="status" data-tone="paid">Active</span>
+            <span className="status" data-tone="neutral">Example</span>
           </div>
           <div className="showcase-figures">
             <div className="showcase-rent">
               <span>Monthly rent</span>
-              <strong>$0.10</strong>
+              <strong>{formatNaira(lagosExample.rentNaira)}</strong>
               <small>Paid to Chidi</small>
             </div>
             <div className="showcase-reserve">
-              <span>Reserve held <UiIcon name="lock" size={16} /></span>
-              <strong>$0.20</strong>
-              <small>2 months of rent</small>
+              <span>Reserve target <UiIcon name="lock" size={16} /></span>
+              <strong>{formatNaira(lagosExample.reserveNaira)}</strong>
+              <small>{lagosExample.reserveMonths} months of rent</small>
               <div className="showcase-fill" aria-hidden="true"><i /><i /></div>
             </div>
           </div>
@@ -62,8 +65,8 @@ function LeaseShowcase() {
         </div>
       </div>
       <figcaption>
-        <span><i aria-hidden="true" /> Recorded Aevum Testnet lease</span>
-        <Link href="/demo" aria-label="Replay the recorded lease">Replay <UiIcon name="arrowUpRight" size={16} /></Link>
+        <span><i aria-hidden="true" /> Illustrative naira prices</span>
+        <Link href="/demo">Watch the tUSD8 demo <UiIcon name="arrowUpRight" size={16} /></Link>
       </figcaption>
     </figure>
   );
@@ -81,7 +84,7 @@ export default function Home() {
             <Link className="button gold" href="/app">Open the app <UiIcon name="arrowRight" /></Link>
             <Link className="button secondary" href="/demo"><UiIcon name="play" size={16} /> Watch the demo</Link>
           </div>
-          <small>Test tokens only. Not audited.</small>
+          <small>Payments use test tUSD8, not naira. Not audited.</small>
         </div>
         <LeaseShowcase />
       </section>
@@ -141,15 +144,15 @@ export default function Home() {
       </section>
 
       <section className="shell-wide landing-section landing-reserve" aria-labelledby="reserve-heading">
-        <div className="landing-reserve-visual" aria-label="Recorded example: $0.30 authorised at move-in, of which $0.20 went to the vault and $0.10 went to Chidi">
-          <p>At move-in <span>Recorded example</span></p>
-          <strong className="landing-reserve-amount">$0.30 <small>tUSD8</small></strong>
+        <div className="landing-reserve-visual">
+          <p>At move-in <span>Naira illustration</span></p>
+          <strong className="landing-reserve-amount">{formatNaira(lagosExample.moveInNaira)}</strong>
           <div className="landing-money-track" aria-hidden="true"><i /><i /><i /></div>
-          <div className="landing-money-key"><span><i />$0.20 to the reserve</span><span><i />$0.10 rent to Chidi</span></div>
+          <div className="landing-money-key"><span><i />{formatNaira(lagosExample.reserveNaira)} reserve</span><span><i />{formatNaira(lagosExample.rentNaira)} first rent</span></div>
         </div>
         <div className="landing-section-head">
           <h2 id="reserve-heading">Rent and reserve take different paths</h2>
-          <p className="landing-lede">Rent never sits in the vault. The reserve does, and the contract only releases it under the rules set in the lease.</p>
+          <p className="landing-lede">Rent goes to the landlord. The reserve stays in the vault until the lease rules release it. On testnet, both amounts are paid in tUSD8.</p>
           <p>It’s a buffer against missed rent, not insurance. It cannot guarantee every unpaid month is recovered.</p>
           <Link className="text-action" href="/docs#rules">Read the vault rules <UiIcon name="arrowRight" size={16} /></Link>
         </div>
@@ -167,8 +170,8 @@ export default function Home() {
             <h3>Lease accepted</h3>
             <p>Lease RA-0001 · Block {acceptance.block}</p>
             <dl>
-              <div><dt>First rent</dt><dd>$0.10</dd></div>
-              <div><dt>Reserve funded</dt><dd>$0.20</dd></div>
+              <div><dt>First rent</dt><dd>{formatTusd8(demoScenario.rentBaseUnits)}</dd></div>
+              <div><dt>Reserve funded</dt><dd>{formatTusd8(demoScenario.reserveBaseUnits)}</dd></div>
             </dl>
             <Link className="text-action" href={`/app/receipts/${acceptance.hash}`}>Read the transaction receipt <UiIcon name="arrowUpRight" size={16} /></Link>
           </article>

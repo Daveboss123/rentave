@@ -1,13 +1,29 @@
-const usd = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const digits = new Intl.NumberFormat("en-US");
+const naira = new Intl.NumberFormat("en-NG", { style: "currency", currency: "NGN", minimumFractionDigits: 0, maximumFractionDigits: 0 });
+const tokenScale = 1_000_000n;
 const day = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 const moment = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "UTC" });
 
-export function formatUsd(baseUnits: bigint | string | number) {
-  return usd.format(Number(baseUnits) / 1_000_000);
+export function formatNaira(wholeNaira: bigint) {
+  return naira.format(wholeNaira);
 }
-export function formatUsdPlain(baseUnits: bigint | string | number) {
-  return (Number(baseUnits) / 1_000_000).toFixed(2);
+
+// Keep all six decimals when needed, including when the value is put back into an input.
+function tokenDecimal(baseUnits: bigint, grouped: boolean) {
+  const absolute = baseUnits < 0n ? -baseUnits : baseUnits;
+  const whole = absolute / tokenScale;
+  const fraction = (absolute % tokenScale).toString().padStart(6, "0").replace(/0+$/, "").padEnd(2, "0");
+  return `${baseUnits < 0n ? "-" : ""}${grouped ? digits.format(whole) : whole}.${fraction}`;
 }
+
+export function formatTusd8(baseUnits: bigint | string) {
+  return `${tokenDecimal(BigInt(baseUnits), true)} tUSD8`;
+}
+
+export function formatTusd8Input(baseUnits: bigint) {
+  return tokenDecimal(baseUnits, false);
+}
+
 export function formatDate(seconds: bigint | number | string) {
   return day.format(new Date(Number(seconds) * 1000));
 }
@@ -33,14 +49,14 @@ export function days(seconds: number) {
   return seconds / 86_400;
 }
 
-/** Parse a dollar amount into six-decimal base units without floating point. */
-export function parseUsd(value: string): bigint {
+/** Parse a tUSD8 amount into six-decimal base units without floating point. */
+export function parseTusd8(value: string): bigint {
   const trimmed = value.trim().replace(/,/g, "");
   if (!/^\d{1,9}(?:\.\d{1,6})?$/.test(trimmed)) {
-    throw new Error("Enter an amount like 1200 or 1200.50, with up to six decimals.");
+    throw new Error("Enter a tUSD8 amount like 0.10, with up to six decimals.");
   }
   const [whole, fraction = ""] = trimmed.split(".");
-  return BigInt(whole) * 1_000_000n + BigInt(fraction.padEnd(6, "0"));
+  return BigInt(whole) * tokenScale + BigInt(fraction.padEnd(6, "0"));
 }
 
 export function clampInt(value: string, minimum: number, maximum: number, label: string) {
