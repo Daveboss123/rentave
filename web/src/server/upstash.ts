@@ -15,20 +15,22 @@ for i,key in ipairs(KEYS) do
 end
 return 1`;
 
+export async function redisCommand<T>(url: string, secret: string, command: (string | number)[]): Promise<T> {
+  const response = await fetch(url, {
+    method: "POST", cache: "no-store", signal: AbortSignal.timeout(8_000),
+    headers: { Authorization: `Bearer ${secret}`, "Content-Type": "application/json" },
+    body: JSON.stringify(command),
+  });
+  if (!response.ok) throw new Error("Shared state unavailable");
+  const body = await response.json() as { result: T; error?: string };
+  if (body.error || !("result" in body)) throw new Error("Shared state unavailable");
+  return body.result;
+}
+
 export class UpstashControls implements Controls {
   constructor(private readonly url: string, private readonly secret: string, private readonly scope: string) {}
   private key(key: string) { return `rent-vault:${this.scope}:${key}`; }
-  private async command<T>(command: (string | number)[]): Promise<T> {
-    const response = await fetch(this.url, {
-      method: "POST", cache: "no-store", signal: AbortSignal.timeout(8_000),
-      headers: { Authorization: `Bearer ${this.secret}`, "Content-Type": "application/json" },
-      body: JSON.stringify(command),
-    });
-    if (!response.ok) throw new Error("Shared state unavailable");
-    const body = await response.json() as { result: T; error?: string };
-    if (body.error || !("result" in body)) throw new Error("Shared state unavailable");
-    return body.result;
-  }
+  private command<T>(command: (string | number)[]) { return redisCommand<T>(this.url, this.secret, command); }
   async get<T>(key: string) {
     const value = await this.command<string | null>(["GET", this.key(key)]);
     return value == null ? null : JSON.parse(value) as T;

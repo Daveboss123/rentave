@@ -3,6 +3,7 @@ import { createPublicClient, http } from "viem";
 import { readConfig } from "./config";
 import { ApiError, requireApi } from "./http";
 import { LocalStore } from "./local-store";
+import { RedisStore } from "./redis-store";
 import { SupabaseStore } from "./supabase-store";
 import type { Controls, DataStore } from "./store";
 import { UpstashControls } from "./upstash";
@@ -21,9 +22,11 @@ function init() {
   let controls: Controls;
   let store: DataStore;
   if (config.production) {
-    requireApi(config.redis.key && config.supabase.key, 503, "STORE_REQUIRED", "Shared production storage is not configured.");
+    requireApi(config.redis.key, 503, "STORE_REQUIRED", "Shared production storage is not configured.");
     controls = new UpstashControls(serviceUrl(config.redis.url), config.redis.key, config.scope);
-    store = new SupabaseStore(serviceUrl(config.supabase.url), config.supabase.key, config.scope);
+    store = config.supabase.key
+      ? new SupabaseStore(serviceUrl(config.supabase.url), config.supabase.key, config.scope)
+      : new RedisStore(serviceUrl(config.redis.url), config.redis.key, config.scope);
   } else {
     const local = new LocalStore(join(process.cwd(), ".data", `${config.chain.id}-${config.vault.toLowerCase()}.json`));
     controls = store = local;
