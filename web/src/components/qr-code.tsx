@@ -15,7 +15,7 @@ export function QrCode({ value, size = 220 }: { value: string; size?: number }) 
       width: size,
       margin: 1,
       errorCorrectionLevel: "M",
-      color: { dark: "#17140F", light: "#F5F0E6" },
+      color: { dark: "#17140f", light: "#f6f1e7" },
     }).then(() => { if (active) setFailed(false); })
       .catch(() => { if (active) setFailed(true); });
     return () => { active = false; };

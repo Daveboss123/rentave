@@ -94,5 +94,6 @@ The upstream baseline is the unmodified starter revision checked out in `%LOCALA
 - [x] Browser pass on the redesign: no horizontal overflow at 1440/390, no runtime errors, mobile sheet opens.
 - [x] Redesigned the dashboard: `/app` now has an app sub-navigation (Leases / New lease / Settings), a four-stat summary, and a work queue with one primary action per lease, plus skeleton, empty, error and sign-in states. Verified with an injected read-only wallet against leases #2 and #3 at 1440/390/360 (no overflow, one h1, no heading skips, all targets 44 px).
 - [x] Design system, landing and lease room approved; dashboard redesigned.
-- [ ] Redesign new lease, invite, pay, move-out, receipt, settings, demo and docs (one commit each).
+- [x] Redesigned the new-lease wizard: page header, four-step stepper (number, label, done state), two-column form with a sticky agreement summary, reserve choice cards, a footer action bar, and an invitation key card with QR in the created state. Verified at 1440/900/390/360 with no overflow, one h1, no heading skips and 44 px targets.
+- [ ] Redesign invite, pay, move-out, receipt, settings, demo and docs (one commit each).
 - [ ] Final consistency, accessibility, 360 px and Lighthouse pass.

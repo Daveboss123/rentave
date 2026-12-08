@@ -1248,11 +1248,62 @@ table.plain td.money { font-family: var(--mono); white-space: nowrap; text-align
   color: var(--ink-2);
 }
 .badge.accent { color: var(--accent); border-color: var(--accent-soft); background: var(--accent-soft-2); }
-.stepper { display: flex; flex-wrap: wrap; border-top: 2px solid var(--rule); }
-.stepper-step { flex: 1 1 120px; padding: var(--space-3) 0; display: grid; gap: 4px; color: var(--ink-3); border-top: 2px solid transparent; margin-top: -2px; }
+.stepper { display: flex; flex-wrap: wrap; border-top: 2px solid var(--rule); margin: 0; padding: 0; list-style: none; }
+.stepper > li { flex: 1 1 132px; min-width: 0; }
+.stepper-step {
+  width: 100%;
+  padding: var(--space-3) 0 var(--space-3);
+  display: grid;
+  gap: 2px;
+  text-align: left;
+  background: transparent;
+  border: 0;
+  border-top: 2px solid transparent;
+  margin-top: -2px;
+  color: var(--ink-3);
+  min-height: 56px;
+  align-content: start;
+}
+.stepper-step:enabled { cursor: pointer; }
+.stepper-step:enabled:hover { color: var(--ink); }
 .stepper-step[data-active="true"] { border-top-color: var(--accent); color: var(--ink); }
 .stepper-step[data-done="true"] { border-top-color: var(--paid); color: var(--ink-2); }
-.stepper-step .stepper-no { font-family: var(--mono); font-size: var(--text-xs); }
+.stepper-step .stepper-no { font-family: var(--mono); font-size: var(--text-xs); letter-spacing: var(--tracking-wide); }
+.stepper-step .stepper-label { font-size: var(--text-sm); }
+.stepper-step[data-active="true"] .stepper-label { font-weight: var(--weight-semibold); }
+
+/* ------------------------------------------------------------------ */
+/* New lease wizard                                                   */
+/* ------------------------------------------------------------------ */
+.wizard { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 0.85fr); gap: var(--space-7); align-items: start; }
+.wizard-form { display: grid; gap: var(--space-6); min-width: 0; }
+.wizard-aside { display: grid; gap: var(--space-4); align-content: start; position: sticky; top: 88px; }
+.wizard-aside .aside-total { font-family: var(--mono); font-size: var(--text-2xl); letter-spacing: -0.03em; line-height: 1.1; }
+.wizard-aside .aside-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-3); }
+.step-block { display: grid; gap: var(--space-4); }
+.step-block h2 { font-size: var(--text-lg); }
+.step-block > .lede { color: var(--ink-2); font-size: var(--text-sm); max-width: 62ch; }
+.wizard-foot { display: flex; align-items: center; gap: var(--space-4); flex-wrap: wrap; border-top: 1px solid var(--rule); padding-top: var(--space-4); }
+.wizard-foot .foot-hint { font-size: var(--text-xs); color: var(--ink-2); flex: 1 1 200px; }
+.choice-row { display: flex; flex-wrap: wrap; gap: var(--space-3); }
+.choice {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 44px;
+  padding: 0 var(--space-4);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-sm);
+  background: var(--paper-raised);
+  cursor: pointer;
+  font-size: var(--text-sm);
+}
+.choice:has(input:checked) { border-color: var(--accent); background: var(--accent-soft-2); box-shadow: inset 0 0 0 1px var(--accent); }
+.choice input { accent-color: var(--accent); }
+.invite-card { border: 1px solid var(--rule); border-top: 2px solid var(--ink); background: var(--paper-raised); border-radius: var(--radius-sm); display: grid; gap: var(--space-4); padding: var(--space-5); }
+.invite-link-row { display: flex; gap: var(--space-2); align-items: stretch; }
+.invite-link-row input { min-width: 0; }
+
 
 /* ------------------------------------------------------------------ */
 /* Checklists / item rows (move-out)                                  */
@@ -1313,6 +1364,8 @@ table.plain td.money { font-family: var(--mono); white-space: nowrap; text-align
   .timeline-amount { grid-column: 2; }
   .lease-head, .page-head { grid-template-columns: 1fr; }
   .lease-head-actions, .page-head-actions { justify-content: flex-start; }
+  .wizard { grid-template-columns: 1fr; gap: var(--space-6); }
+  .wizard-aside { position: static; }
 }
 @media (max-width: 720px) {
   .section { padding: var(--space-8) 0; }

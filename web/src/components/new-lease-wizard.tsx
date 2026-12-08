@@ -56,7 +56,7 @@ export function NewLeaseWizard() {
   const [form, setForm] = useState<TermsInput>(TERM_DEFAULTS);
   const [advanced, setAdvanced] = useState(false);
   const [invite, setInvite] = useState<{ key: Hex; address: Address } | null>(null);
-  const [created, setCreated] = useState<{ leaseId: bigint; link: string; hash: Hex; key: Hex } | null>(null);
+  const [created, setCreated] = useState<{ leaseId: bigint; link: string; txHash: Hex | null; termsHash: Hex; key: Hex } | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -96,7 +96,7 @@ export function NewLeaseWizard() {
         const terms = parseTerms(canonical);
         if (termsHash(terms) !== lease.termsHash) throw new Error("The recovered document does not match the lease.");
         if (!active) return;
-        setCreated({ leaseId: id, link: `${window.location.origin}/invite/${rawId}#${rawKey}`, hash: lease.termsHash, key: rawKey as Hex });
+        setCreated({ leaseId: id, link: `${window.location.origin}/invite/${rawId}#${rawKey}`, txHash: null, termsHash: lease.termsHash, key: rawKey as Hex });
         setStep(4);
       } catch { /* Fall back to the form. */ }
     })();
@@ -153,7 +153,7 @@ export function NewLeaseWizard() {
       const link = `${window.location.origin}/invite/${action.leaseId}#${invite.key}`;
       window.history.replaceState(null, "", `/app/leases/new#lease=${action.leaseId}&key=${invite.key}`);
       try { window.localStorage.removeItem(DRAFT_KEY); } catch { /* Storage is optional. */ }
-      setCreated({ leaseId: action.leaseId, link, hash: action.hash, key: invite.key });
+      setCreated({ leaseId: action.leaseId, link, txHash: action.hash, termsHash: lease.termsHash, key: invite.key });
       setStep(4);
       setNotice("Lease created. Copy the invitation link now; it is the only copy of the key.");
     } catch (cause) {
@@ -182,42 +182,69 @@ export function NewLeaseWizard() {
   if (created) {
     return (
       <div className="stack-lg">
-        <div className="between">
-          <div className="stack" style={{ gap: 4 }}>
-            <span className="serial">Lease RV-{created.leaseId.toString().padStart(4, "0")}</span>
-            <h1 style={{ fontSize: "clamp(2rem, 4.5vw, 3.2rem)" }}>Send this link to your tenant.</h1>
+        <header className="page-head">
+          <div>
+            <span className="serial">Lease RV-{created.leaseId.toString().padStart(4, "0")} · proposed</span>
+            <h1 className="page-title">Send this link to your tenant.</h1>
           </div>
-          <span className="status" data-tone="accent">Waiting for the tenant</span>
-        </div>
+          <div className="page-head-actions">
+            <span className="status" data-tone="accent">Waiting for the tenant</span>
+            <Link className="button secondary small" href="/app">All leases</Link>
+          </div>
+        </header>
+
         {notice && <div className="success-box" role="status">{notice}</div>}
         {error && <div className="error-box" role="alert">{error}</div>}
-        <div className="split">
-          <div className="stack" style={{ gap: 14 }}>
-            <div className="field">
-              <label htmlFor="invite-link">Invitation link</label>
-              <input id="invite-link" className="mono small" readOnly value={created.link} onFocus={(event) => event.currentTarget.select()} />
-              <span className="hint">The key after the # stays in the link. It is never sent to the server or written to a log.</span>
+
+        <div className="wizard">
+          <div className="wizard-form">
+            <div className="invite-card">
+              <div className="stack" style={{ gap: 4 }}>
+                <span className="serial">Invitation key</span>
+                <p className="small muted">The link carries the key that unlocks the lease document. It is the only copy.</p>
+              </div>
+              <div className="field">
+                <label htmlFor="invite-link">Invitation link</label>
+                <div className="invite-link-row">
+                  <input id="invite-link" className="mono small" readOnly value={created.link} onFocus={(event) => event.currentTarget.select()} />
+                  <CopyButton value={created.link} label="Copy link" />
+                </div>
+                <span className="hint">The part after the # stays in the browser. It is never sent to the server or written to a log.</span>
+              </div>
+              <div className="row">
+                <Link className="button secondary small" href={created.link.replace(window.location.origin, "")}>Open the invitation</Link>
+                <Link className="button small" href={`/app/leases/${created.leaseId}#lease=${created.leaseId}&key=${created.key}`}>Open the lease room</Link>
+              </div>
             </div>
-            <div className="row">
-              <CopyButton value={created.link} label="Copy invitation link" />
-              <Link className="button secondary small" href={created.link.replace(window.location.origin, "")}>Open the invitation</Link>
-              <Link className="button small" href={`/app/leases/${created.leaseId}#lease=${created.leaseId}&key=${created.key}`}>Open the lease room</Link>
-            </div>
+
             <div className="notice warn">
               <p>Anyone with this link can claim the lease as their own tenant. Share it only with the person you mean to rent to.</p>
             </div>
             <div className="notice">
-              <p>The invitation key is not stored on the server. If you lose this link, cancel the lease and create a new one.</p>
+              <p>If you lose this link, cancel the lease and create a new one. The key cannot be recovered.</p>
             </div>
-            <button className="button secondary small" onClick={() => void cancel()} disabled={Boolean(busy)}>
-              {busy ?? "Cancel this unaccepted lease"}
-            </button>
+
+            <div className="wizard-foot">
+              <button className="button ghost small" onClick={() => void cancel()} disabled={Boolean(busy)}>
+                {busy ?? "Cancel this unaccepted lease"}
+              </button>
+              <span className="foot-hint">No money has moved. A tenant must accept before anything is paid.</span>
+            </div>
           </div>
-          <div className="panel-soft stack" style={{ justifyItems: "center", gap: 12 }}>
-            <QrCode value={created.link} />
-            <p className="small muted" style={{ textAlign: "center" }}>Scan to open the invitation on a phone.</p>
-            <p className="mono tiny">Lease #{created.leaseId.toString()} · terms {created.hash.slice(0, 10)}…</p>
-          </div>
+
+          <aside className="wizard-aside" aria-label="Invitation details">
+            <div className="panel-soft" style={{ display: "grid", justifyItems: "center", gap: 12, padding: "var(--space-4)" }}>
+              <QrCode value={created.link} />
+              <p className="small muted" style={{ textAlign: "center" }}>Scan to open the invitation on a phone.</p>
+            </div>
+            <div className="ledger">
+              <div className="ledger-row"><span className="label">Lease</span><span className="value">RV-{created.leaseId.toString().padStart(4, "0")}</span></div>
+              <div className="ledger-row"><span className="label">State</span><span className="value">Proposed</span></div>
+              <div className="ledger-row"><span className="label">Terms hash</span><span className="value">{created.termsHash.slice(0, 10)}…</span></div>
+              {created.txHash && <div className="ledger-row"><span className="label">Transaction</span><span className="value">{created.txHash.slice(0, 10)}…</span></div>}
+            </div>
+            <p className="tiny muted">Terms are anchored on Aevum Testnet. The plain-language document travels encrypted with the invitation.</p>
+          </aside>
         </div>
       </div>
     );
@@ -225,27 +252,39 @@ export function NewLeaseWizard() {
 
   return (
     <div className="stack-lg">
-      <div className="between">
-        <div className="stack" style={{ gap: 4 }}>
+      <header className="page-head">
+        <div>
           <span className="serial">New lease · draft</span>
-          <h1 style={{ fontSize: "clamp(2rem, 4.5vw, 3.2rem)" }}>Write the agreement, then invite the tenant.</h1>
+          <h1 className="page-title">Write the agreement, then invite the tenant.</h1>
         </div>
-        <Link className="button secondary small" href="/app">Back to leases</Link>
-      </div>
+        <div className="page-head-actions">
+          <Link className="button secondary small" href="/app">All leases</Link>
+        </div>
+      </header>
 
-      <ol className="tabs" aria-label="New lease steps">
-        {STEPS.map((label, index) => {
-          const number = index + 1;
-          return (
-            <li key={label} style={{ listStyle: "none" }}>
-              <button type="button" aria-current={step === number ? "step" : undefined}
-                onClick={() => { if (number < step) setStep(number); }} disabled={number > step}>
-                {number}. {label}
-              </button>
-            </li>
-          );
-        })}
-      </ol>
+      <nav aria-label="New lease steps">
+        <ol className="stepper">
+          {STEPS.map((label, index) => {
+            const number = index + 1;
+            return (
+              <li key={label}>
+                <button
+                  type="button"
+                  className="stepper-step"
+                  data-active={step === number}
+                  data-done={number < step}
+                  aria-current={step === number ? "step" : undefined}
+                  onClick={() => { if (number < step) setStep(number); }}
+                  disabled={number > step}
+                >
+                  <span className="stepper-no">{String(number).padStart(2, "0")}</span>
+                  <span className="stepper-label">{label}</span>
+                </button>
+              </li>
+            );
+          })}
+        </ol>
+      </nav>
 
       {!wallet.address && (
         <div className="notice">
@@ -266,10 +305,10 @@ export function NewLeaseWizard() {
       {wallet.error && <div className="error-box" role="alert">{wallet.error}</div>}
       {session.error && <div className="error-box" role="alert">{session.error}</div>}
 
-      <div className="split">
-        <div className="stack-lg">
+      <div className="wizard">
+        <div className="wizard-form">
           {step === 1 && (
-            <section className="stack" style={{ gap: 16 }} aria-labelledby="property-heading">
+            <section className="step-block" aria-labelledby="property-heading">
               <h2 id="property-heading">Property</h2>
               <div className="field-row">
                 <div className="field">
@@ -297,7 +336,7 @@ export function NewLeaseWizard() {
           )}
 
           {step === 2 && (
-            <section className="stack" style={{ gap: 16 }} aria-labelledby="money-heading">
+            <section className="step-block" aria-labelledby="money-heading">
               <h2 id="money-heading">Money</h2>
               <div className="field-row">
                 <div className="field">
@@ -313,9 +352,9 @@ export function NewLeaseWizard() {
               </div>
               <fieldset className="field" style={{ border: 0, padding: 0, margin: 0 }}>
                 <legend className="field-label" style={{ marginBottom: 8 }}>Reserve</legend>
-                <div className="row">
+                <div className="choice-row" role="radiogroup" aria-label="Reserve">
                   {[1, 2, 3].map((months) => (
-                    <label key={months} className="row" style={{ gap: 6, minHeight: 44 }}>
+                    <label key={months} className="choice">
                       <input type="radio" name="reserve" value={months} checked={form.reserveMonths === String(months)}
                         onChange={() => update("reserveMonths", String(months))} />
                       <span>{months}× rent{months === 2 ? " (default)" : ""}</span>
@@ -325,8 +364,10 @@ export function NewLeaseWizard() {
                 <span className="hint">The reserve is held by the vault, not the landlord. It is returned when the lease closes.</span>
               </fieldset>
               {amounts && amounts.rent > 0n && (
-                <div className="panel-soft stack" style={{ gap: 8 }}>
-                  <p className="small"><strong>Tenant pays {formatUsd(amounts.dueNow)} now</strong> (reserve {formatUsd(amounts.reserve)} + first month {formatUsd(amounts.rent)}), then {formatUsd(amounts.rent)} each month.</p>
+                <div className="panel-soft" style={{ display: "grid", gap: 6 }}>
+                  <span className="serial">Tenant pays on acceptance</span>
+                  <span className="aside-total">{formatUsd(amounts.dueNow)}</span>
+                  <p className="small muted">Reserve {formatUsd(amounts.reserve)} plus the first month {formatUsd(amounts.rent)}, then {formatUsd(amounts.rent)} each month.</p>
                   <p className="small muted">Over {form.months} months the rent totals {formatUsd(amounts.total)}. The reserve comes back at move-out after any agreed deductions.</p>
                 </div>
               )}
@@ -334,9 +375,9 @@ export function NewLeaseWizard() {
           )}
 
           {step === 3 && (
-            <section className="stack" style={{ gap: 16 }} aria-labelledby="rules-heading">
+            <section className="step-block" aria-labelledby="rules-heading">
               <h2 id="rules-heading">Rules</h2>
-              <p className="muted">The defaults follow the standard tenancy terms. Change them only if you need to.</p>
+              <p className="lede">The defaults follow the standard tenancy terms. Change them only if you need to.</p>
               <div className="ledger">
                 <div className="ledger-row"><span className="label">Due date rhythm</span><span className="value">Every 30 days</span></div>
                 <div className="ledger-row"><span className="label">Grace after a due date</span><span className="value">{form.graceDays} days</span></div>
@@ -365,7 +406,7 @@ export function NewLeaseWizard() {
           )}
 
           {step === 4 && (
-            <section className="stack" style={{ gap: 16 }} aria-labelledby="review-heading">
+            <section className="step-block" aria-labelledby="review-heading">
               <h2 id="review-heading">Review</h2>
               {terms ? <TermsDocument terms={terms} draft /> : (
                 <div className="empty"><p>Connect the landlord wallet to preview the document.</p></div>
@@ -373,11 +414,12 @@ export function NewLeaseWizard() {
               <div className="notice">
                 <p><strong>You are about to create a lease in Proposed state.</strong> No money moves until a tenant accepts the invitation. The landlord can cancel an unaccepted lease at any time.</p>
               </div>
-              <div className="row">
+              <div className="wizard-foot">
                 <button className="button" onClick={() => void create()} disabled={Boolean(busy) || !terms || !wallet.address}>
                   {busy ?? "Create lease and get the invitation link"}
                 </button>
                 <button className="button secondary" onClick={() => setStep(3)} disabled={Boolean(busy)}>Back</button>
+                <span className="foot-hint">Signing creates the lease on Aevum. Nothing is paid until the tenant accepts.</span>
               </div>
               {busy && <p className="small muted" role="status">{busy}</p>}
             </section>
@@ -386,19 +428,21 @@ export function NewLeaseWizard() {
           {error && <div className="error-box" role="alert">{error}</div>}
 
           {step < 4 && (
-            <div className="row">
-              <button className="button" onClick={next} disabled={Boolean(problem)} title={problem ?? undefined}>Continue</button>
+            <div className="wizard-foot">
+              <button className="button" onClick={next}>Continue</button>
               {step > 1 && <button className="button secondary" onClick={() => setStep(step - 1)}>Back</button>}
-              {problem && <span className="small muted">{problem}</span>}
+              {problem && <span className="foot-hint">{problem}</span>}
             </div>
           )}
         </div>
 
-        <aside className="aside-note" aria-label="Live summary">
-          <span className="serial">Live summary</span>
+        <aside className="wizard-aside" aria-label="Agreement summary">
+          <div className="aside-head">
+            <span className="serial">Agreement summary</span>
+          </div>
           <div className="stack" style={{ gap: 4 }}>
             <span className="small muted">Tenant pays now</span>
-            <span className="mono" style={{ fontSize: "1.9rem", letterSpacing: "-0.03em" }}>{amounts ? formatUsd(amounts.dueNow) : "—"}</span>
+            <span className="aside-total">{amounts ? formatUsd(amounts.dueNow) : "—"}</span>
             <span className="small muted">Reserve {amounts ? formatUsd(amounts.reserve) : "—"} + first month {amounts ? formatUsd(amounts.rent) : "—"}</span>
           </div>
           <hr className="rule" />
