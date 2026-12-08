@@ -7,8 +7,8 @@ export const demoScenario = {
   property: "Two-bedroom apartment, Lagos",
   rent: "$0.10 tUSD8",
   reserve: "$0.20 tUSD8",
-  periods: "3 monthly periods",
-  clock: "two-minute periods on testnet",
+  periods: "Three rent periods",
+  clock: "two minutes each on testnet, one month each in production",
 } as const;
 
 export type DemoStage = "Move-in" | "Monthly rent" | "Missed month" | "Move-out" | "Settlement";

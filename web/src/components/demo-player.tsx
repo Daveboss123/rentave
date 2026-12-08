@@ -62,7 +62,7 @@ export function DemoPlayer() {
           <div className="stat"><span className="stat-label">Rent / reserve</span><strong>{demoScenario.rent}</strong><span className="tiny muted">Reserve {demoScenario.reserve}</span></div>
         </div>
         <p className="small muted">
-          {demoScenario.periods}, {demoScenario.clock}. The amounts are deliberately tiny so the whole lifecycle can run on test tokens.
+          {demoScenario.periods} of {demoScenario.clock}. The amounts are deliberately tiny so the whole lifecycle can run on test tokens.
         </p>
       </section>
 
@@ -184,6 +184,10 @@ export function DemoPlayer() {
           <div className="stack" style={{ gap: 6 }}>
             <h3>Deductions need a proposal and a response</h3>
             <p className="small muted">The landlord proposes an itemised amount. The tenant accepts or counters. Only the contested difference is locked; the rest moves immediately.</p>
+          </div>
+          <div className="stack" style={{ gap: 6 }}>
+            <h3>What this does not prove</h3>
+            <p className="small muted">The hash proves the itemised list has not changed; it does not prove the damage happened. The reserve is protection against a missed month, not insurance, and the contract cannot verify a photograph.</p>
           </div>
         </div>
       </section>
