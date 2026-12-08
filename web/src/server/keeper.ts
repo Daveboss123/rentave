@@ -68,5 +68,5 @@ export async function runKeeper(request: Request, context: Services) {
       if (issue === "WrongStatus" || issue === "LeaseNotFound") await context.store.removePending(value);
     }
   }
-  return json({ synced, finalized, skipped, checked: pending.length });
+  return json({ synced: { ...synced, from: String(synced.from), through: String(synced.through) }, finalized, skipped, checked: pending.length });
 }
