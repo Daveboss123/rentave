@@ -7,13 +7,13 @@ Deadline: **Friday, 11 December 2026 at 08:00 UTC (09:00 Lagos)**. The product s
 - [x] **0 — Setup:** clone and credit the starter kit, pin the toolchain and dependencies, set up CI and run `make check` from a clean checkout.
 - [x] **1 — Contracts:** P0 lifecycle, forwarder deployment script, unit/fuzz/invariant and live-token fork tests, Shanghai scan, warning-free build.
 - [x] **2 — Aevum deployment:** fund test wallets, deploy, publish addresses/block and run a real lifecycle and record evidence.
-- [ ] **3 — Backend:** guarded relay, wallet sign-in, canonical documents, event sync, keeper and local/production storage; pass API gates.
+- [x] **3 — Backend:** guarded relay, wallet sign-in, canonical documents, event sync, keeper and local/production storage; pass API gates.
 - [ ] **4 — Frontend:** P0 screens, gasless actions and receipts; typecheck, build and pass a local-fork browser lifecycle.
 - [ ] **5 — Demo and evidence:** live guided scenario, recorded verified run and evidence links; verify on a fresh client.
 - [ ] **6 — P1 (only after P0 is live and green):** quick wallet, autopay, evidence uploads, payout change, rent record, draft assistant, optional email. P2 only if time remains.
 - [ ] **7 — Submission:** documentation, evidence, demo script, accessibility/mobile and public-readiness checks.
 
-## Status — Phase 2 gate passed
+## Status — Phase 3 gate passed; Phase 4 in progress
 
 - **Done:** read the supplied specification in full and moved it unchanged to `docs/SPEC.md`. Read both official challenge pages; the DoraHacks submission needs a video in addition to the separate finalist presentation. The public RPC returned chain ID `44005` and non-empty bytecode at the supplied tUSD8 address.
 - **Done:** scaffolded a new Git repository without upstream history. Starter revision `e87bcff10fbaffcc920df658b2fdf79b4586b277`; preserved the MIT notice and exact Solidity submodule pins (`forge-std` v1.9.6, OpenZeppelin Contracts v5.1.0). Added build/CI, the non-live web scaffold, and the starter Shanghai/log helpers. Phase 1 replaced the reference checkout with `LeaseVault` and the OpenZeppelin forwarder; the mock stablecoin is test-only.
@@ -25,8 +25,9 @@ Deadline: **Friday, 11 December 2026 at 08:00 UTC (09:00 Lagos)**. The product s
 - **Deployment preflight:** the legacy deployment script simulated successfully against chain `44005`, estimating `0.005870501 tQDAY` for the two deployments at 1 gwei. No transactions were broadcast and no contracts are live. Tested code and tests: `57f3c37`.
 - **Phase 2 so far:** David confirmed funding. RPC verified 2.5 tQDAY and 0.70 tUSD8 in the deployer and 2.3 tQDAY in the relayer before deployment. Both contracts are live and their legacy receipts, bytecode sizes, vault token and trusted forwarder were checked. See [`ONCHAIN-EVIDENCE.md`](ONCHAIN-EVIDENCE.md) and [`deployments/aevum.json`](deployments/aevum.json) for exact source, addresses, block and transaction hashes.
 - **Phase 2 gate (7 Dec):** sample lease `1` completed on live Aevum and closed at block `5109870`. The same lease resumed from four confirmed receipts after the first wait timed out; no funding or rent was repeated. Independent RPC verification checked 11 successful legacy receipts, exact deductions and refunds, zero final reserve and contested balance, and zero tQDAY in both party wallets. The run recorded eight checked refusals without broadcasting failing transactions. See [`deployments/aevum-evidence.json`](deployments/aevum-evidence.json) and [`ONCHAIN-EVIDENCE.md`](ONCHAIN-EVIDENCE.md). `make check` passed again: 48 local + 6 real-token fork tests, Shanghai/ABI checks, type checks, and the production build.
-- **Next:** implement Phase 3's guarded backend using the existing deployment and local development storage. No cloud account is needed to develop it.
-- **Blocked on David:** nothing for Phase 2. Phase 4 will separately need an approved Anvil runtime if Windows Application Control still blocks it.
+- **Phase 3 gate (8 Dec):** the backend passes its five API tests: canonical JSON, relay allowlist, live-state payment amount rules, atomic shared-store limits, and settlement event caching. It includes Aevum-bound SIWE sessions, party-only canonical documents, encrypted invite envelopes, the guarded legacy relay (allowlist, simulation, exact amounts from chain state, per-IP and per-wallet limits, daily fee cap), chunked event sync, a P0 keeper, share tokens, and local/Upstash/Supabase adapters. `make check` passes with 48 local and 6 real-token fork tests, the Shanghai scan, ABI checks, workspace type checking and the production build.
+- **Phase 4 so far:** all P0 screens are built against the live deployment: landing, how-it-works, dashboard, four-step new-lease wizard, invite acceptance, lease room, pay/top-up, move-out and dispute, receipt, settings and the shared rent record. The recorded demo replays lease `1` from `deployments/aevum-evidence.json` with a compressed clock and a clear "recorded, not live" label. Type checking, the five API tests and the production build pass. The browser lifecycle on a local fork is still blocked by the host's Anvil restriction; that remains the Phase 4 gate.
+- **Next:** record the Phase 3/4 commits, then complete the browser lifecycle on an approved Anvil runtime or a live-wallet pass, and prepare the submission video and final evidence.
 
 ## Phase 2 funding handoff
 
@@ -58,3 +59,21 @@ The upstream baseline is the unmodified starter revision checked out in `%LOCALA
 1. Replace the starter example with `LeaseVault`, move the token mock under tests only, and add a guarded Shanghai/legacy deployment entry point for the pinned forwarder and real tUSD8.
 2. Test rent and reserve flows first (exact amount, nonce binding, forwarder, period and actor bounds), then move-out windows and contested-only custody. Run table-driven boundary, randomized action and invariant tests.
 3. On the real token fork, verify the domain, signed receive, permit and cancellation. Export the verified contract ABIs. Record the test results and remaining protocol limits before asking for wallet funding.
+
+## Phase 3 task list
+
+- [x] Server configuration, local durable development storage, and production Supabase/Upstash adapters.
+- [x] Aevum-bound wallet sign-in and party-only canonical documents, with an encrypted invite preview that never transmits the fragment key.
+- [x] Typed relay allowlist, authoritative amount checks, simulation, shared limits/fee budget, and legacy submission.
+- [x] Chunked event cache and protected keeper for permissionless P0 finalization.
+- [x] API tests, type checking, production build, and combined gate before frontend work.
+
+## Phase 4 task list
+
+- [x] Landing, how-it-works and dashboard.
+- [x] Four-step new-lease wizard with client-side invite key, QR and encrypted document save.
+- [x] Invite acceptance with hash verification, balance check and one-signature funding.
+- [x] Lease room with period ribbon, reserve gauge, next action, activity and receipts.
+- [x] Pay/top-up, move-out/dispute, receipt, settings and shared rent-record screens.
+- [x] Recorded demo with a compressed clock and sample-data labeling.
+- [ ] Browser lifecycle on a local fork or approved live-wallet pass.

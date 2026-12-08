@@ -1,0 +1,508 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useState } from "react";
+import type { Address, Hex } from "viem";
+import { zeroAddress } from "viem";
+import {
+  cancelLease, claimMissedRent, finalizeSilent, finalizeTimeout, releaseIfLandlordSilent, terminateForDefault,
+} from "@/lib/actions";
+import { createShare, getDocument } from "@/lib/api";
+import { readChecklistHash, readDispute, readLeaseEnd, readProposal } from "@/lib/chain";
+import { formatDate, formatDateTime, formatUsd, shortAddress } from "@/lib/format";
+import { nextAction, roleOf, statusLabel, statusTone } from "@/lib/lease-view";
+import { rememberShare } from "@/lib/shares";
+import { useSession } from "@/lib/session";
+import { parseTerms, termsHash, type LeaseTerms } from "@/lib/terms";
+import { useLeaseData } from "@/lib/use-lease";
+import { useWallet } from "@/lib/wallet";
+import { CopyButton } from "./copy-button";
+import { QrCode } from "./qr-code";
+import {
+  ActionCard, Countdown, DocumentHeader, ErrorBlock, LoadingBlock, PeriodRibbon, ReserveGauge, StatusChip,
+} from "./lease-parts";
+import { TermsDocument } from "./terms-document";
+
+type Extra = {
+  end: bigint;
+  checklist: Hex;
+  proposal: readonly [bigint, Hex, number] | null;
+  dispute: readonly [bigint, number, bigint, Address, Hex] | null;
+};
+
+const EVENT_TITLES: Record<string, string> = {
+  LeaseCreated: "Lease created",
+  LeaseCancelled: "Lease cancelled",
+  LeaseAccepted: "Lease accepted and funded",
+  RentPaid: "Rent paid",
+  RentClaimedFromReserve: "Missed rent claimed from the reserve",
+  ReserveToppedUp: "Reserve topped up",
+  DefaultTerminated: "Lease ended for default",
+  MoveOutStarted: "Move-out started",
+  DeductionsProposed: "Deductions proposed",
+  DeductionsDisputed: "Deductions countered",
+  SplitProposed: "Split proposed",
+  SplitAgreed: "Split agreed",
+  SettlementFinalized: "Settlement finalised",
+  ReserveReleased: "Reserve returned",
+};
+
+function money(value: unknown) {
+  return typeof value === "string" && /^\d+$/.test(value) ? formatUsd(value) : null;
+}
+
+function describeEvent(name: string, args: Record<string, unknown>): string | null {
+  const parts: string[] = [];
+  if (name === "LeaseCreated") {
+    const rent = money(args.rent); const reserve = money(args.reserveTarget);
+    if (rent) parts.push(`Rent ${rent}`);
+    if (reserve) parts.push(`reserve target ${reserve}`);
+  } else if (name === "LeaseAccepted") {
+    const reserve = money(args.reserveHeld); if (reserve) parts.push(`Reserve ${reserve} held`);
+  } else if (name === "RentPaid") {
+    parts.push(`Period ${Number(args.period) + 1}`);
+    const amount = money(args.amount); if (amount) parts.push(amount);
+  } else if (name === "RentClaimedFromReserve") {
+    parts.push(`Period ${Number(args.period) + 1}`);
+    const amount = money(args.amount); if (amount) parts.push(`${amount} from the reserve`);
+  } else if (name === "ReserveToppedUp") {
+    const amount = money(args.amount); const held = money(args.reserveHeld);
+    if (amount) parts.push(amount);
+    if (held) parts.push(`reserve now ${held}`);
+  } else if (name === "DeductionsProposed") {
+    const amount = money(args.amount); if (amount) parts.push(`${amount} proposed`);
+  } else if (name === "DeductionsDisputed") {
+    const paid = money(args.landlordPaid); const returned = money(args.tenantReturned); const contested = money(args.contested);
+    if (paid) parts.push(`${paid} to landlord`);
+    if (returned) parts.push(`${returned} returned`);
+    if (contested) parts.push(`${contested} contested`);
+  } else if (name === "SplitProposed") {
+    const share = money(args.landlordShare); if (share) parts.push(`Landlord share ${share}`);
+  } else if (name === "SplitAgreed") {
+    const landlord = money(args.landlordShare); const tenant = money(args.tenantShare);
+    if (landlord) parts.push(`${landlord} to landlord`);
+    if (tenant) parts.push(`${tenant} to tenant`);
+  } else if (name === "SettlementFinalized") {
+    const paid = money(args.landlordPaid); const returned = money(args.tenantReturned);
+    if (paid) parts.push(`${paid} to landlord`);
+    if (returned) parts.push(`${returned} returned`);
+  } else if (name === "ReserveReleased") {
+    const amount = money(args.amount); if (amount) parts.push(`${amount} returned`);
+  } else if (name === "DefaultTerminated") {
+    const reserve = money(args.reserveHeld); if (reserve) parts.push(`Reserve ${reserve} remains`);
+  } else if (name === "LeaseCancelled") {
+    parts.push("No money moved");
+  }
+  return parts.length ? parts.join(" · ") : null;
+}
+
+const same = (a?: string | null, b?: string | null) => Boolean(a && b && a.toLowerCase() === b.toLowerCase());
+
+export function LeaseRoom({ id }: { id: string }) {
+  const wallet = useWallet();
+  const session = useSession();
+  const leaseId = /^[1-9]\d{0,17}$/.test(id) ? BigInt(id) : null;
+  const { data, loading, error: loadError, reload } = useLeaseData(leaseId);
+  const [extra, setExtra] = useState<Extra | null>(null);
+  const [terms, setTerms] = useState<LeaseTerms | null>(null);
+  const [documentState, setDocumentState] = useState<"idle" | "loading" | "missing" | "mismatch">("idle");
+  const [busy, setBusy] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [share, setShare] = useState<{ token: string; path: string; expiresAt: number } | null>(null);
+  const [inviteKey, setInviteKey] = useState<Hex | null>(null);
+
+  const lease = data?.lease ?? null;
+  const role = lease ? roleOf(lease, wallet.address) : "observer";
+  const action = lease && data ? nextAction(lease, leaseId!, role, data.periods, data.now) : null;
+  const party = Boolean(lease && wallet.address && (same(lease.landlord, wallet.address) || same(lease.tenant, wallet.address)));
+  const signer = wallet.address ? { address: wallet.address, signTypedData: wallet.signTypedData } : null;
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.hash.replace(/^#/, ""));
+    const raw = params.get("key");
+    if (params.get("lease") === id && raw && /^0x[0-9a-fA-F]{64}$/.test(raw)) setInviteKey(raw as Hex);
+  }, [id]);
+
+  useEffect(() => {
+    if (!lease || !data) return;
+    let active = true;
+    void (async () => {
+      const [end, checklist, proposal, dispute] = await Promise.all([
+        readLeaseEnd(leaseId!),
+        readChecklistHash(leaseId!),
+        lease.status === 2 ? readProposal(leaseId!) : Promise.resolve(null),
+        lease.status === 3 ? readDispute(leaseId!) : Promise.resolve(null),
+      ]);
+      if (active) setExtra({ end, checklist, proposal, dispute });
+    })().catch(() => undefined);
+    return () => { active = false; };
+  }, [leaseId, lease?.status, data?.now]);
+
+  useEffect(() => {
+    if (!lease || !party || !wallet.address || session.address !== wallet.address) {
+      setTerms(null);
+      setDocumentState("idle");
+      return;
+    }
+    let active = true;
+    setDocumentState("loading");
+    getDocument(id).then((document) => {
+      if (!active) return;
+      const parsed = parseTerms(document.canonicalJson);
+      if (termsHash(parsed).toLowerCase() !== lease.termsHash.toLowerCase()) { setDocumentState("mismatch"); return; }
+      setTerms(parsed);
+      setDocumentState("idle");
+    }).catch(() => { if (active) setDocumentState("missing"); });
+    return () => { active = false; };
+  }, [id, party, session.address, wallet.address, lease?.termsHash]);
+
+  async function run(label: string, task: () => Promise<unknown>) {
+    if (!signer) { setError("Connect your wallet first."); return; }
+    setBusy(label);
+    setError(null);
+    try {
+      await task();
+      await reload();
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "That action did not complete.");
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function shareRecord() {
+    if (!wallet.address) return;
+    setBusy("Creating a read-only share link…");
+    setError(null);
+    try {
+      if (session.address !== wallet.address) await session.signIn();
+      const result = await createShare(id);
+      rememberShare({ ...result, leaseId: id });
+      setShare(result);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "The share link could not be created.");
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  if (!leaseId) {
+    return <div className="narrow" style={{ paddingTop: 48 }}><ErrorBlock message="That lease number is not valid." /></div>;
+  }
+  if (loading && !data) {
+    return (
+      <div className="shell stack-lg" style={{ paddingTop: 48 }} aria-busy="true">
+        <span className="serial">Reading lease RV-{id.padStart(4, "0")} from Aevum…</span>
+        <LoadingBlock lines={6} />
+      </div>
+    );
+  }
+  if (loadError || !lease || !data) {
+    return (
+      <div className="narrow stack" style={{ paddingTop: 48 }}>
+        <ErrorBlock message={loadError ?? "That lease could not be read."} retry={() => void reload()} />
+        <Link className="button secondary" href="/app">Back to your leases</Link>
+      </div>
+    );
+  }
+
+  const deficit = BigInt(lease.reserveTarget) - BigInt(lease.reserveHeld);
+  const overdue = data.periods.filter((period) => period.state === "overdue");
+  const cureExpired = lease.cureDeadline > 0 && data.now > BigInt(lease.cureDeadline) && deficit > 0n;
+  const arrears = overdue.length > 0 && BigInt(lease.reserveHeld) < BigInt(lease.rent);
+  const claimDeadline = BigInt(lease.moveOutAt) + BigInt(lease.claimWindow);
+  const proposalOpen = Boolean(extra?.proposal && extra.proposal[2] > 0);
+  const canRelease = lease.status === 2 && extra !== null && !proposalOpen && data.now > claimDeadline;
+  const canFinalizeSilent = lease.status === 2 && extra !== null && extra.proposal !== null && data.now > BigInt(extra.proposal[2]);
+  const canFinalizeTimeout = lease.status === 3 && extra !== null && extra.dispute !== null && data.now > BigInt(extra.dispute[1]);
+  const inviteLink = inviteKey ? `${typeof window === "undefined" ? "" : window.location.origin}/invite/${id}#${inviteKey}` : null;
+
+  return (
+    <div className="shell stack-lg" style={{ paddingTop: 40 }}>
+      <div className="between">
+        <div className="stack" style={{ gap: 4 }}>
+          <span className="serial">
+            Lease RV-{id.padStart(4, "0")} · {role === "landlord" ? "Landlord view" : role === "tenant" ? "Tenant view" : "Read-only view"}
+          </span>
+          <h1 style={{ fontSize: "clamp(1.9rem, 4.5vw, 3.1rem)" }}>
+            {terms ? `${terms.property.address}${terms.property.unit ? `, ${terms.property.unit}` : ""}` : `Lease RV-${id.padStart(4, "0")}`}
+          </h1>
+        </div>
+        <div className="row">
+          <StatusChip tone={statusTone(lease)}>{statusLabel(lease)}</StatusChip>
+          <Link className="button secondary small" href="/app">All leases</Link>
+        </div>
+      </div>
+
+      {error && <div className="error-box" role="alert"><p>{error}</p></div>}
+
+      <DocumentHeader id={id} landlord={lease.landlord} tenant={lease.tenant} start={lease.start}
+        termsHash={lease.termsHash} verified={Boolean(terms)} />
+
+      <div className="lease-grid">
+        <div className="stack-lg">
+          {action && (
+            <ActionCard label={action.label} title={action.title} aside={<StatusChip tone={action.tone}>{action.label}</StatusChip>}>
+              <p>{action.description}</p>
+              <div className="row">
+                {action.href && <Link className="button" href={action.href}>{action.cta ?? "Open"}</Link>}
+                {role === "tenant" && lease.status === 1 && deficit > 0n && (
+                  <Link className="button secondary" href={`/app/leases/${id}/pay?topup=1`}>Top up reserve</Link>
+                )}
+                {role === "landlord" && lease.status === 0 && (
+                  <button className="button secondary" disabled={Boolean(busy)}
+                    onClick={() => { if (window.confirm("Cancel this unaccepted lease? The invitation will stop working.")) void run("Cancelling the lease…", () => cancelLease(leaseId, signer!)); }}>
+                    Cancel lease
+                  </button>
+                )}
+                {role === "landlord" && lease.status === 1 && (cureExpired || arrears) && (
+                  <button className="button danger" disabled={Boolean(busy)}
+                    onClick={() => { if (window.confirm("End this lease for default and start move-out?")) void run("Ending the lease for default…", () => terminateForDefault(leaseId, signer!)); }}>
+                    End for default
+                  </button>
+                )}
+                {role === "landlord" && lease.status === 1 && data.now >= (extra?.end ?? 0n) && (extra?.end ?? 0n) > 0n && (
+                  <Link className="button secondary" href={`/app/leases/${id}/moveout`}>Start move-out</Link>
+                )}
+              </div>
+              {role === "landlord" && lease.status === 1 && overdue.length > 0 && (
+                <div className="stack" style={{ gap: 8 }}>
+                  <span className="small muted">Overdue periods the reserve can cover:</span>
+                  {overdue.map((period) => (
+                    <div className="row" key={period.period}>
+                      <span className="small">Period {period.period + 1}, due {formatDate(period.due)}</span>
+                      <button className="button secondary small" disabled={Boolean(busy) || BigInt(lease.reserveHeld) < BigInt(lease.rent)}
+                        onClick={() => void run(`Claiming period ${period.period + 1} from the reserve…`, () => claimMissedRent(leaseId, period.period, signer!))}>
+                        Claim {formatUsd(lease.rent)}
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
+              {busy && <p className="small muted" role="status">{busy}</p>}
+            </ActionCard>
+          )}
+
+          <section className="stack" style={{ gap: 14 }} aria-labelledby="periods-heading">
+            <div className="between">
+              <h2 id="periods-heading" style={{ fontSize: "1.4rem" }}>Rent periods</h2>
+              <span className="small muted">{data.periods.filter((period) => period.state === "paid").length} of {lease.numPeriods} paid</span>
+            </div>
+            <PeriodRibbon periods={data.periods} />
+            <div className="table-wrap">
+              <table className="period-table">
+                <thead><tr><th>Period</th><th>Due</th><th>State</th><th>Rent</th><th /></tr></thead>
+                <tbody>
+                  {data.periods.map((period) => (
+                    <tr key={period.period}>
+                      <td>P{period.period + 1}</td>
+                      <td>{period.due > 0n ? formatDate(period.due) : "When accepted"}</td>
+                      <td>
+                        <StatusChip tone={period.state === "paid" ? "paid" : period.state === "covered" ? "accent" : period.state === "overdue" ? "late" : period.state === "due" ? "due" : "neutral"}>
+                          {period.state === "covered" ? "Covered by reserve" : period.state === "upcoming" ? "Upcoming" : period.state[0].toUpperCase() + period.state.slice(1)}
+                        </StatusChip>
+                      </td>
+                      <td className="money">{formatUsd(lease.rent)}</td>
+                      <td>
+                        {role === "tenant" && lease.status === 1 && (period.state === "due" || period.state === "overdue") && (
+                          <Link className="button small" href={`/app/leases/${id}/pay?period=${period.period}`}>Pay</Link>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          <section className="stack" style={{ gap: 14 }} aria-labelledby="reserve-heading">
+            <div className="between">
+              <h2 id="reserve-heading" style={{ fontSize: "1.4rem" }}>Reserve</h2>
+              {lease.cureDeadline > 0 && <Countdown deadline={lease.cureDeadline} now={data.now} prefix="Top-up window" />}
+            </div>
+            <ReserveGauge held={lease.reserveHeld} target={lease.reserveTarget} />
+            <p className="small muted">
+              The vault holds the reserve. It is not rent and the landlord cannot withdraw it directly. A missed month can
+              move exactly one month&apos;s rent from the reserve to the landlord after the grace period.
+            </p>
+            {lease.cureDeadline > 0 && (
+              <div className="notice warn">
+                <p>Your reserve covered a missed month. Top it up by {formatDateTime(lease.cureDeadline)} to keep the lease in good standing.</p>
+              </div>
+            )}
+          </section>
+
+          {lease.status === 2 && (
+            <section className="stack" style={{ gap: 14 }} aria-labelledby="moveout-heading">
+              <div className="between">
+                <h2 id="moveout-heading" style={{ fontSize: "1.4rem" }}>Move-out</h2>
+                <Countdown deadline={claimDeadline} now={data.now} prefix="Claim window" />
+              </div>
+              <div className="ledger">
+                <div className="ledger-row"><span className="label">Move-out started</span><span className="value">{lease.moveOutAt ? formatDateTime(lease.moveOutAt) : "—"}</span></div>
+                <div className="ledger-row"><span className="label">Condition checklist</span><span className="value">{extra?.checklist && extra.checklist !== `0x${"0".repeat(64)}` ? `${extra.checklist.slice(0, 10)}…` : "Not recorded"}</span></div>
+                <div className="ledger-row"><span className="label">Deductions proposed</span><span className="value">{proposalOpen && extra?.proposal ? formatUsd(extra.proposal[0]) : "None yet"}</span></div>
+              </div>
+              {proposalOpen && extra?.proposal && (
+                <div className="notice">
+                  <p>The landlord proposed {formatUsd(extra.proposal[0])} in deductions. The response window closes {formatDateTime(extra.proposal[2])}.</p>
+                </div>
+              )}
+              <div className="row">
+                <Link className="button" href={`/app/leases/${id}/moveout`}>
+                  {role === "tenant" && proposalOpen ? "Review the proposal" : role === "landlord" ? "Manage move-out" : "Open move-out"}
+                </Link>
+                {canFinalizeSilent && (
+                  <button className="button secondary" disabled={Boolean(busy)}
+                    onClick={() => void run("Finalising the silent response…", () => finalizeSilent(leaseId, signer!))}>
+                    Finalise after silence
+                  </button>
+                )}
+                {canRelease && (
+                  <button className="button secondary" disabled={Boolean(busy)}
+                    onClick={() => void run("Returning the full reserve…", () => releaseIfLandlordSilent(leaseId, signer!))}>
+                    Return the full reserve
+                  </button>
+                )}
+              </div>
+            </section>
+          )}
+
+          {lease.status === 3 && (
+            <section className="stack" style={{ gap: 14 }} aria-labelledby="dispute-heading">
+              <div className="between">
+                <h2 id="dispute-heading" style={{ fontSize: "1.4rem" }}>Disputed amount</h2>
+                {extra?.dispute && <Countdown deadline={extra.dispute[1]} now={data.now} prefix="Hard timeout" />}
+              </div>
+              <div className="ledger">
+                <div className="ledger-row"><span className="label">Held in dispute</span><span className="value">{formatUsd(lease.contested)}</span></div>
+                <div className="ledger-row"><span className="label">Tenant conceded</span><span className="value">{extra?.dispute ? formatUsd(extra.dispute[0]) : "—"}</span></div>
+                <div className="ledger-row"><span className="label">Proposed landlord share</span><span className="value">{extra?.dispute && extra.dispute[3] !== zeroAddress ? formatUsd(extra.dispute[2]) : "None yet"}</span></div>
+              </div>
+              <p className="small muted">If nobody agrees by the hard timeout, the contested amount is split equally.</p>
+              <div className="row">
+                <Link className="button" href={`/app/leases/${id}/moveout`}>Resolve the dispute</Link>
+                {canFinalizeTimeout && (
+                  <button className="button secondary" disabled={Boolean(busy)}
+                    onClick={() => void run("Applying the dispute timeout…", () => finalizeTimeout(leaseId, signer!))}>
+                    Apply the timeout split
+                  </button>
+                )}
+              </div>
+            </section>
+          )}
+
+          <section className="stack" style={{ gap: 14 }} aria-labelledby="activity-heading">
+            <div className="between">
+              <h2 id="activity-heading" style={{ fontSize: "1.4rem" }}>Activity</h2>
+              <span className="small muted">Every row has a receipt.</span>
+            </div>
+            {!data.events.length ? (
+              <div className="empty"><p>No activity yet. Events appear here as the lease moves.</p></div>
+            ) : (
+              <div className="event-list">
+                {data.events.map((event) => (
+                  <div className="event-row" key={`${event.txHash}-${event.logIndex}`}>
+                    <div className="stack" style={{ gap: 2 }}>
+                      <span className="event-title">{EVENT_TITLES[event.name] ?? event.name}</span>
+                      {describeEvent(event.name, event.args) && <span className="event-detail">{describeEvent(event.name, event.args)}</span>}
+                      <Link href={`/app/receipts/${event.txHash}`}>View receipt</Link>
+                    </div>
+                    <span className="event-meta">Block #{event.block}</span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </section>
+        </div>
+
+        <aside className="stack-lg">
+          <section className="stack" style={{ gap: 12 }} aria-labelledby="details-heading">
+            <h2 id="details-heading" style={{ fontSize: "1.25rem" }}>Lease details</h2>
+            <div className="ledger">
+              <div className="ledger-row"><span className="label">Monthly rent</span><span className="value">{formatUsd(lease.rent)}</span></div>
+              <div className="ledger-row"><span className="label">Reserve held</span><span className="value">{formatUsd(lease.reserveHeld)}</span></div>
+              <div className="ledger-row"><span className="label">Reserve target</span><span className="value">{formatUsd(lease.reserveTarget)}</span></div>
+              <div className="ledger-row"><span className="label">Periods</span><span className="value">{lease.numPeriods}</span></div>
+              <div className="ledger-row"><span className="label">Started</span><span className="value">{lease.start ? formatDate(lease.start) : "Not yet"}</span></div>
+              <div className="ledger-row"><span className="label">Ends</span><span className="value">{extra?.end ? formatDate(extra.end) : "—"}</span></div>
+              <div className="ledger-row"><span className="label">Grace</span><span className="value">{lease.grace / 86_400} days</span></div>
+              <div className="ledger-row"><span className="label">Cure window</span><span className="value">{lease.cureWindow / 86_400} days</span></div>
+              <div className="ledger-row"><span className="label">Claim window</span><span className="value">{lease.claimWindow / 86_400} days</span></div>
+              <div className="ledger-row"><span className="label">Response window</span><span className="value">{lease.responseWindow / 86_400} days</span></div>
+              <div className="ledger-row"><span className="label">Dispute timeout</span><span className="value">{lease.hardTimeout / 86_400} days</span></div>
+              <div className="ledger-row"><span className="label">Payout</span><span className="value">{shortAddress(lease.payout)}</span></div>
+            </div>
+          </section>
+
+          <section className="stack" style={{ gap: 12 }} aria-labelledby="documents-heading">
+            <h2 id="documents-heading" style={{ fontSize: "1.25rem" }}>Documents</h2>
+            <div className="stack" style={{ gap: 6 }}>
+              <span className="small muted">Terms hash on Aevum</span>
+              <span className="mono tiny" style={{ overflowWrap: "anywhere" }}>{lease.termsHash}</span>
+              <div className="row"><CopyButton value={lease.termsHash} label="Copy terms hash" /></div>
+            </div>
+            {documentState === "loading" && <p className="small muted">Checking the saved document…</p>}
+            {documentState === "missing" && <p className="small muted">The plain-language document has not been saved yet. The on-chain terms hash is the source of truth.</p>}
+            {documentState === "mismatch" && <div className="error-box" role="alert">The saved document does not match the on-chain terms hash. Do not rely on it.</div>}
+            {terms && (
+              <details>
+                <summary className="small"><strong>Read the full terms</strong></summary>
+                <div style={{ marginTop: 14 }}><TermsDocument terms={terms} verified /></div>
+              </details>
+            )}
+          </section>
+
+          {lease.status === 0 && role === "landlord" && (
+            <section className="stack" style={{ gap: 12 }} aria-labelledby="invite-heading">
+              <h2 id="invite-heading" style={{ fontSize: "1.25rem" }}>Invitation</h2>
+              {inviteLink ? (
+                <>
+                  <div className="field">
+                    <label htmlFor="room-invite">Invitation link</label>
+                    <input id="room-invite" className="mono small" readOnly value={inviteLink} onFocus={(event) => event.currentTarget.select()} />
+                  </div>
+                  <div className="row"><CopyButton value={inviteLink} label="Copy link" /></div>
+                  <div style={{ justifySelf: "center" }}><QrCode value={inviteLink} size={180} /></div>
+                  <p className="tiny muted">The key is in the link after the #. It is never sent to the server.</p>
+                </>
+              ) : (
+                <p className="small muted">
+                  The invitation key was shown when this lease was created. It is not stored on the server. If the link is
+                  lost, cancel the lease and create a new one.
+                </p>
+              )}
+            </section>
+          )}
+
+          {lease.status === 1 && role === "tenant" && (
+            <section className="stack" style={{ gap: 10 }} aria-labelledby="record-heading">
+              <h2 id="record-heading" style={{ fontSize: "1.25rem" }}>Rent record</h2>
+              <p className="small muted">Create a read-only link with the dates, on-time count and a verification link. It can be revoked.</p>
+              {share ? (
+                <>
+                  <div className="field">
+                    <label htmlFor="share-link">Share link</label>
+                    <input id="share-link" className="mono small" readOnly value={`${window.location.origin}${share.path}`} onFocus={(event) => event.currentTarget.select()} />
+                  </div>
+                  <div className="row"><CopyButton value={`${window.location.origin}${share.path}`} label="Copy share link" /></div>
+                  <p className="tiny muted">Expires {formatDateTime(Math.floor(share.expiresAt / 1000))}. Revoke it in Settings.</p>
+                </>
+              ) : (
+                <button className="button secondary" onClick={() => void shareRecord()} disabled={Boolean(busy)}>
+                  {busy ?? "Create share link"}
+                </button>
+              )}
+            </section>
+          )}
+
+          <section className="stack" style={{ gap: 8 }}>
+            <span className="serial">On Aevum Testnet</span>
+            <p className="tiny muted">Test tokens only. No real money moves. This contract is not audited.</p>
+            <span className="tiny muted">Lease RV-{id.padStart(4, "0")}</span>
+          </section>
+        </aside>
+      </div>
+    </div>
+  );
+}

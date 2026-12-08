@@ -1,0 +1,483 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useMemo, useState } from "react";
+import type { Address, Hex } from "viem";
+import { zeroAddress } from "viem";
+import {
+  acceptDeductions, confirmSplit, counterDeductions, finalizeSilent, finalizeTimeout, proposeDeductions,
+  proposeSplit, releaseIfLandlordSilent, startMoveOut,
+} from "@/lib/actions";
+import { readChecklistHash, readDispute, readLeaseEnd, readProposal } from "@/lib/chain";
+import { formatDate, formatDateTime, formatUsd, parseUsd } from "@/lib/format";
+import { roleOf, statusLabel, statusTone } from "@/lib/lease-view";
+import {
+  checklistHash, deductionsHash, deductionsTotal, emptyChecklist, findList, saveList,
+  type ChecklistEntry, type DeductionItem,
+} from "@/lib/moveout";
+import { useLeaseData } from "@/lib/use-lease";
+import { useWallet } from "@/lib/wallet";
+import { CopyButton } from "./copy-button";
+import { Countdown, ErrorBlock, LoadingBlock, StatusChip } from "./lease-parts";
+
+type Extra = {
+  end: bigint;
+  checklist: Hex;
+  proposal: readonly [bigint, Hex, number] | null;
+  dispute: readonly [bigint, number, bigint, Address, Hex] | null;
+};
+
+const ZERO_HASH = `0x${"0".repeat(64)}` as Hex;
+
+function itemLine(item: DeductionItem) {
+  try { return `${item.label || "Item"}: ${formatUsd(parseUsd(item.amountBaseUnits))}${item.note ? ` — ${item.note}` : ""}`; }
+  catch { return `${item.label || "Item"}: ${item.amountBaseUnits}${item.note ? ` — ${item.note}` : ""}`; }
+}
+
+function checklistText(entries: ChecklistEntry[]) {
+  return entries.map((entry) => `${entry.ok ? "OK" : "Issue"}: ${entry.item}${entry.note ? ` — ${entry.note}` : ""}`).join("\n");
+}
+
+export function MoveOut({ id }: { id: string }) {
+  const wallet = useWallet();
+  const leaseId = /^[1-9]\d{0,17}$/.test(id) ? BigInt(id) : null;
+  const { data, loading, error: loadError, reload } = useLeaseData(leaseId, { events: false });
+  const [extra, setExtra] = useState<Extra | null>(null);
+  const [checklist, setChecklist] = useState<ChecklistEntry[]>(emptyChecklist);
+  const [items, setItems] = useState<DeductionItem[]>([{ label: "", amountBaseUnits: "", note: "" }]);
+  const [note, setNote] = useState("");
+  const [conceded, setConceded] = useState("");
+  const [counterNote, setCounterNote] = useState("");
+  const [landlordShare, setLandlordShare] = useState("");
+  const [busy, setBusy] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+
+  const lease = data?.lease ?? null;
+  const role = lease ? roleOf(lease, wallet.address) : "observer";
+  const signer = wallet.address ? { address: wallet.address, signTypedData: wallet.signTypedData } : null;
+
+  useEffect(() => {
+    if (!lease || !leaseId) return;
+    let active = true;
+    void (async () => {
+      const [end, checklistRecord, proposal, dispute] = await Promise.all([
+        readLeaseEnd(leaseId),
+        readChecklistHash(leaseId),
+        readProposal(leaseId),
+        readDispute(leaseId),
+      ]);
+      if (!active) return;
+      setExtra({ end, checklist: checklistRecord, proposal, dispute });
+    })().catch(() => undefined);
+    return () => { active = false; };
+  }, [leaseId, lease?.status, data?.now, lease]);
+
+  const proposalOpen = Boolean(extra?.proposal && extra.proposal[2] > 0);
+  const proposalAmount = extra?.proposal?.[0] ?? 0n;
+  const proposalHash = extra?.proposal?.[1] ?? null;
+  const respondBy = extra?.proposal?.[2] ?? 0;
+  const savedProposalList = findList(id, proposalHash);
+  const checklistRecorded = Boolean(extra && extra.checklist !== ZERO_HASH);
+  const claimDeadline = lease ? BigInt(lease.moveOutAt) + BigInt(lease.claimWindow) : 0n;
+  const end = extra?.end ?? 0n;
+
+  const total = useMemo(() => {
+    try { return deductionsTotal(items.map((item) => ({ ...item, amountBaseUnits: String(parseUsd(item.amountBaseUnits || "0")) }))); }
+    catch { return null; }
+  }, [items]);
+
+  async function run(label: string, task: () => Promise<unknown>, message?: string) {
+    if (!signer) { setError("Connect your wallet first."); return; }
+    setBusy(label);
+    setError(null);
+    setNotice(null);
+    try {
+      await task();
+      await reload();
+      if (message) setNotice(message);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "That action did not complete.");
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  function updateChecklist(index: number, patch: Partial<ChecklistEntry>) {
+    setChecklist((current) => current.map((entry, at) => at === index ? { ...entry, ...patch } : entry));
+  }
+
+  function updateItem(index: number, patch: Partial<DeductionItem>) {
+    setItems((current) => current.map((entry, at) => at === index ? { ...entry, ...patch } : entry));
+  }
+
+  async function recordChecklist() {
+    if (!leaseId || !lease) return;
+    const hash = checklistHash(checklist);
+    const body = checklistText(checklist);
+    saveList({ leaseId: id, hash, label: "Move-out condition checklist", body, savedAt: Date.now() });
+    await run("Recording the checklist on Aevum…", () => startMoveOut(leaseId, hash, signer!),
+      "The checklist fingerprint is on-chain. Copy the list and send it to the other party.");
+  }
+
+  async function propose() {
+    if (!leaseId || !lease) return;
+    const clean = items.filter((item) => item.label.trim() || item.amountBaseUnits.trim());
+    if (!clean.length) { setError("Add at least one deduction, or propose zero deductions."); return; }
+    let amount = 0n;
+    const parsed: DeductionItem[] = [];
+    try {
+      for (const item of clean) {
+        if (!item.label.trim()) throw new Error("Every deduction needs a short label.");
+        const value = parseUsd(item.amountBaseUnits);
+        if (value <= 0n) throw new Error("Every deduction needs an amount greater than zero.");
+        amount += value;
+        parsed.push({ ...item, amountBaseUnits: String(value) });
+      }
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Check the deduction amounts.");
+      return;
+    }
+    if (amount > BigInt(lease.reserveHeld)) { setError("The deductions are larger than the reserve held by the vault."); return; }
+    const hash = deductionsHash(parsed, note);
+    const body = `${parsed.map(itemLine).join("\n")}${note ? `\n\nNote: ${note}` : ""}\n\nTotal: ${formatUsd(amount)}`;
+    saveList({ leaseId: id, hash, label: `Deductions of ${formatUsd(amount)}`, body, savedAt: Date.now() });
+    await run("Proposing the itemised deductions…", () => proposeDeductions(leaseId, amount, hash, signer!),
+      "The proposal is on-chain. Send the itemised list to the tenant; the chain stores its fingerprint.");
+  }
+
+  async function proposeZero() {
+    if (!leaseId) return;
+    if (!window.confirm("Propose no deductions and return the whole reserve to the tenant?")) return;
+    await run("Returning the full reserve…", () => proposeDeductions(leaseId, 0n, ZERO_HASH, signer!),
+      "The lease closed and the full reserve went back to the tenant.");
+  }
+
+  async function accept() {
+    if (!leaseId) return;
+    if (!window.confirm(`Accept the landlord's deduction of ${formatUsd(proposalAmount)}? The rest of the reserve returns to you.`)) return;
+    await run("Accepting the proposal…", () => acceptDeductions(leaseId, signer!), "The lease closed and the uncontested reserve returned to you.");
+  }
+
+  async function counter() {
+    if (!leaseId) return;
+    let value: bigint;
+    try { value = parseUsd(conceded); }
+    catch { setError("Enter the amount you agree the landlord should keep, like 25.00."); return; }
+    if (value > proposalAmount) { setError("You cannot concede more than the landlord proposed."); return; }
+    if (value === proposalAmount) { await accept(); return; }
+    const hash = deductionsHash([{ label: "Tenant concession", amountBaseUnits: String(value), note: counterNote }], counterNote);
+    const body = `Tenant concedes ${formatUsd(value)} of the ${formatUsd(proposalAmount)} proposed.${counterNote ? `\n\nReason: ${counterNote}` : ""}`;
+    saveList({ leaseId: id, hash, label: `Counter of ${formatUsd(value)}`, body, savedAt: Date.now() });
+    await run("Countering the proposal…", () => counterDeductions(leaseId, value, hash, signer!),
+      "Your concession was paid and the rest returned. The contested difference is now held in dispute.");
+  }
+
+  async function split() {
+    if (!leaseId) return;
+    let value: bigint;
+    try { value = parseUsd(landlordShare); }
+    catch { setError("Enter the landlord's share of the contested amount, like 2.50."); return; }
+    const contested = BigInt(lease!.contested);
+    if (value > contested) { setError("The landlord share cannot be larger than the contested amount."); return; }
+    const proposed = extra?.dispute && extra.dispute[3] !== zeroAddress ? extra.dispute[2] : null;
+    if (proposed !== null) {
+      if (value !== proposed) { setError(`The proposal on-chain is ${formatUsd(proposed)}. Confirm that amount or wait for the other party.`); return; }
+      await run("Confirming the split…", () => confirmSplit(leaseId, value, signer!), "The split was agreed and the lease closed.");
+    } else {
+      await run("Proposing the split…", () => proposeSplit(leaseId, value, signer!), "The other party can now confirm the split.");
+    }
+  }
+
+  if (!leaseId) return <ErrorBlock message="That lease number is not valid." />;
+  if (loading && !data) return <LoadingBlock lines={6} />;
+  if (loadError || !lease || !data) {
+    return (
+      <div className="stack">
+        <ErrorBlock message={loadError ?? "That lease could not be read."} retry={() => void reload()} />
+        <Link className="button secondary" href={`/app/leases/${id}`}>Back to the lease</Link>
+      </div>
+    );
+  }
+
+  const canStart = role === "landlord" && lease.status === 1 && end > 0n && data.now >= end;
+  const canRecordChecklist = role === "landlord" && !checklistRecorded && (
+    (lease.status === 1 && end > 0n && data.now >= end) || (lease.status === 2 && data.now <= claimDeadline)
+  );
+  const canPropose = role === "landlord" && lease.status === 2 && !proposalOpen && data.now <= claimDeadline;
+  const canRespond = role === "tenant" && lease.status === 2 && proposalOpen;
+  const canFinalizeSilent = lease.status === 2 && proposalOpen && data.now > BigInt(respondBy);
+  const canRelease = lease.status === 2 && !proposalOpen && data.now > claimDeadline;
+  const disputed = lease.status === 3;
+  const proposedShare = extra?.dispute && extra.dispute[3] !== zeroAddress ? extra.dispute[2] : null;
+  const proposer = extra?.dispute?.[3] ?? zeroAddress;
+  const canConfirm = disputed && proposedShare !== null && wallet.address && proposer.toLowerCase() !== wallet.address.toLowerCase() && role !== "observer";
+  const canProposeSplit = disputed && proposedShare === null && role !== "observer";
+  const canTimeout = disputed && extra?.dispute && data.now > BigInt(extra.dispute[1]);
+
+  return (
+    <div className="stack-lg">
+      <div className="between">
+        <div className="stack" style={{ gap: 4 }}>
+          <span className="serial">Move-out · RV-{id.padStart(4, "0")}</span>
+          <h1 style={{ fontSize: "clamp(2rem, 4.5vw, 3.2rem)" }}>Settle the reserve.</h1>
+        </div>
+        <div className="row">
+          <StatusChip tone={statusTone(lease)}>{statusLabel(lease)}</StatusChip>
+          <Link className="button secondary small" href={`/app/leases/${id}`}>Back to the lease</Link>
+        </div>
+      </div>
+
+      <div className="notice">
+        <p>
+          The vault holds {formatUsd(lease.reserveHeld)}. Deductions need an itemised proposal and a fixed response window.
+          Silence from the landlord returns the reserve; silence from the tenant accepts the proposal. A dispute locks only the
+          contested amount.
+        </p>
+      </div>
+
+      {!wallet.address && (
+        <div className="notice">
+          <div className="between">
+            <span>Connect the wallet you use for this lease.</span>
+            <button className="button secondary small" onClick={() => void wallet.connect()} disabled={wallet.busy}>
+              {wallet.busy ? "Connecting…" : "Connect wallet"}
+            </button>
+          </div>
+        </div>
+      )}
+      {wallet.error && <div className="error-box" role="alert">{wallet.error}</div>}
+      {error && <div className="error-box" role="alert">{error}</div>}
+      {notice && <div className="success-box" role="status">{notice}</div>}
+
+      <div className="split">
+        <div className="stack-lg">
+          {lease.status === 1 && (
+            <section className="stack" style={{ gap: 12 }} aria-labelledby="active-heading">
+              <h2 id="active-heading" style={{ fontSize: "1.35rem" }}>The lease is still active</h2>
+              <div className="ledger">
+                <div className="ledger-row"><span className="label">Lease ends</span><span className="value">{end ? formatDateTime(end) : "—"}</span></div>
+                <div className="ledger-row"><span className="label">Reserve held</span><span className="value">{formatUsd(lease.reserveHeld)}</span></div>
+              </div>
+              {role === "landlord" ? (
+                <p className="small muted">
+                  {end && data.now < end
+                    ? <>Move-out can start after {formatDateTime(end)}. The tenant cannot start this clock alone.</>
+                    : "The lease has ended. Record the condition checklist to start move-out."}
+                </p>
+              ) : (
+                <p className="small muted">
+                  {role === "tenant"
+                    ? "The landlord starts move-out when the lease ends. You can review and respond to the proposal here."
+                    : "Only the landlord can start move-out at the end of the lease."}
+                </p>
+              )}
+            </section>
+          )}
+
+          {canRecordChecklist && (
+            <section className="stack" style={{ gap: 14 }} aria-labelledby="checklist-heading">
+              <div className="between">
+                <h2 id="checklist-heading" style={{ fontSize: "1.35rem" }}>Condition checklist</h2>
+                <span className="serial">{canStart ? "Starts move-out" : "Recorded on-chain"}</span>
+              </div>
+              <p className="small muted">Tick each item and note anything that is damaged, missing or left behind. The chain stores a fingerprint of this list.</p>
+              <div className="checklist">
+                {checklist.map((entry, index) => (
+                  <div className="check-row" key={entry.item}>
+                    <label className="row" style={{ gap: 8, alignItems: "center" }}>
+                      <input type="checkbox" checked={entry.ok} onChange={(event) => updateChecklist(index, { ok: event.target.checked })} />
+                      <span className="small"><strong>{entry.item}</strong></span>
+                    </label>
+                    <input aria-label={`Note for ${entry.item}`} placeholder="Optional note" value={entry.note}
+                      onChange={(event) => updateChecklist(index, { note: event.target.value })} />
+                  </div>
+                ))}
+              </div>
+              <div className="row">
+                <button className="button" onClick={() => void recordChecklist()} disabled={Boolean(busy)}>
+                  {busy ?? (canStart ? "Record checklist and start move-out" : "Record checklist")}
+                </button>
+                <CopyButton value={checklistText(checklist)} label="Copy the checklist" />
+              </div>
+            </section>
+          )}
+
+          {lease.status === 2 && checklistRecorded && (
+            <section className="stack" style={{ gap: 10 }} aria-labelledby="checklist-recorded-heading">
+              <h2 id="checklist-recorded-heading" style={{ fontSize: "1.35rem" }}>Condition checklist recorded</h2>
+              <p className="small muted">Fingerprint <span className="mono tiny">{extra!.checklist}</span></p>
+              <div className="row"><CopyButton value={extra!.checklist} label="Copy checklist hash" /></div>
+              {findList(id, extra!.checklist) && (
+                <>
+                  <pre className="mono tiny saved-list">{findList(id, extra!.checklist)!.body}</pre>
+                  <div className="row"><CopyButton value={findList(id, extra!.checklist)!.body} label="Copy the checklist" /></div>
+                </>
+              )}
+            </section>
+          )}
+
+          {canPropose && (
+            <section className="stack" style={{ gap: 14 }} aria-labelledby="deductions-heading">
+              <div className="between">
+                <h2 id="deductions-heading" style={{ fontSize: "1.35rem" }}>Itemised deductions</h2>
+                <Countdown deadline={claimDeadline} now={data.now} prefix="Claim window" />
+              </div>
+              <p className="small muted">List only what is damaged, missing or unpaid. The reserve is {formatUsd(lease.reserveHeld)}. The tenant has {lease.responseWindow / 86_400} days to respond.</p>
+              <div className="stack" style={{ gap: 10 }}>
+                {items.map((item, index) => (
+                  <div className="item-row" key={index}>
+                    <div className="field"><label htmlFor={`item-${index}`}>Item</label>
+                      <input id={`item-${index}`} placeholder="Kitchen worktop burn" value={item.label} onChange={(event) => updateItem(index, { label: event.target.value })} /></div>
+                    <div className="field"><label htmlFor={`amount-${index}`}>Amount</label>
+                      <input id={`amount-${index}`} inputMode="decimal" placeholder="25.00" value={item.amountBaseUnits} onChange={(event) => updateItem(index, { amountBaseUnits: event.target.value })} /></div>
+                    <div className="field"><label htmlFor={`note-${index}`}>Evidence note</label>
+                      <input id={`note-${index}`} placeholder="Photo taken at move-out" value={item.note} onChange={(event) => updateItem(index, { note: event.target.value })} /></div>
+                    <button className="button ghost small" type="button" onClick={() => setItems((current) => current.length > 1 ? current.filter((_, at) => at !== index) : current)}>Remove</button>
+                  </div>
+                ))}
+              </div>
+              <div className="row">
+                <button className="button secondary small" type="button" onClick={() => setItems((current) => [...current, { label: "", amountBaseUnits: "", note: "" }])}>Add another item</button>
+                <span className="small">Total <strong className="mono">{total === null ? "—" : formatUsd(total)}</strong></span>
+              </div>
+              <div className="field"><label htmlFor="deduction-note">Overall note</label>
+                <textarea id="deduction-note" value={note} onChange={(event) => setNote(event.target.value)} placeholder="Anything the tenant should know about these items." /></div>
+              <div className="row">
+                <button className="button" onClick={() => void propose()} disabled={Boolean(busy) || total === null}>
+                  {busy ?? "Propose these deductions"}
+                </button>
+                <button className="button secondary" onClick={() => void proposeZero()} disabled={Boolean(busy)}>No deductions</button>
+              </div>
+              <p className="tiny muted">The chain stores a fingerprint of this list. Send the list to the tenant; the app keeps a copy in this browser only.</p>
+            </section>
+          )}
+
+          {lease.status === 2 && proposalOpen && (
+            <section className="stack" style={{ gap: 12 }} aria-labelledby="proposal-heading">
+              <div className="between">
+                <h2 id="proposal-heading" style={{ fontSize: "1.35rem" }}>The landlord&apos;s proposal</h2>
+                <Countdown deadline={respondBy} now={data.now} prefix="Response window" />
+              </div>
+              <div className="ledger">
+                <div className="ledger-row"><span className="label">Deductions proposed</span><span className="value">{formatUsd(proposalAmount)}</span></div>
+                <div className="ledger-row"><span className="label">Reserve held</span><span className="value">{formatUsd(lease.reserveHeld)}</span></div>
+                <div className="ledger-row"><span className="label">Would return to tenant</span><span className="value">{formatUsd(BigInt(lease.reserveHeld) - proposalAmount)}</span></div>
+                <div className="ledger-row"><span className="label">Item list fingerprint</span><span className="value mono tiny">{proposalHash}</span></div>
+              </div>
+              {savedProposalList ? (
+                <>
+                  <pre className="mono tiny saved-list">{savedProposalList.body}</pre>
+                  <div className="row"><CopyButton value={savedProposalList.body} label="Copy the itemised list" /></div>
+                </>
+              ) : (
+                <p className="small muted">Ask the landlord to send the itemised list. The fingerprint above proves it has not changed.</p>
+              )}
+              {canRespond ? (
+                <div className="stack" style={{ gap: 12 }}>
+                  <div className="field">
+                    <label htmlFor="conceded">If you disagree, how much do you accept?</label>
+                    <input id="conceded" inputMode="decimal" value={conceded} onChange={(event) => setConceded(event.target.value)} placeholder="0.00" />
+                    <span className="hint">The uncontested remainder returns to you immediately. Only the difference is held in dispute.</span>
+                  </div>
+                  <div className="field">
+                    <label htmlFor="counter-note">Why do you disagree? <span className="muted">(optional)</span></label>
+                    <textarea id="counter-note" value={counterNote} onChange={(event) => setCounterNote(event.target.value)} />
+                  </div>
+                  <div className="row">
+                    <button className="button" onClick={() => void accept()} disabled={Boolean(busy)}>Accept {formatUsd(proposalAmount)}</button>
+                    <button className="button secondary" onClick={() => void counter()} disabled={Boolean(busy)}>Counter with my amount</button>
+                  </div>
+                </div>
+              ) : (
+                <p className="small muted">
+                  {role === "landlord"
+                    ? "Waiting for the tenant to accept or counter. If they stay silent past the response window, anyone can finalise the proposal."
+                    : "Only the tenant can respond to this proposal."}
+                </p>
+              )}
+              {canFinalizeSilent && (
+                <button className="button secondary" onClick={() => void run("Finalising after the silent response…", () => finalizeSilent(leaseId, signer!), "The proposal was applied and the lease closed.")} disabled={Boolean(busy)}>
+                  Finalise after silence
+                </button>
+              )}
+            </section>
+          )}
+
+          {lease.status === 2 && !proposalOpen && data.now > claimDeadline && (
+            <section className="stack" style={{ gap: 10 }} aria-labelledby="silent-heading">
+              <h2 id="silent-heading" style={{ fontSize: "1.35rem" }}>The claim window has closed</h2>
+              <p className="muted">The landlord did not propose deductions in time. Anyone can return the full reserve to the tenant.</p>
+              <button className="button" onClick={() => void run("Returning the full reserve…", () => releaseIfLandlordSilent(leaseId, signer!), "The full reserve went back to the tenant.")} disabled={Boolean(busy) || !signer}>
+                {busy ?? "Return the full reserve"}
+              </button>
+            </section>
+          )}
+
+          {disputed && (
+            <section className="stack" style={{ gap: 12 }} aria-labelledby="dispute-heading">
+              <div className="between">
+                <h2 id="dispute-heading" style={{ fontSize: "1.35rem" }}>Disputed amount</h2>
+                {extra?.dispute && <Countdown deadline={extra.dispute[1]} now={data.now} prefix="Hard timeout" />}
+              </div>
+              <div className="ledger">
+                <div className="ledger-row"><span className="label">Held in dispute</span><span className="value">{formatUsd(lease.contested)}</span></div>
+                <div className="ledger-row"><span className="label">Tenant already conceded</span><span className="value">{extra?.dispute ? formatUsd(extra.dispute[0]) : "—"}</span></div>
+                <div className="ledger-row"><span className="label">Proposed landlord share</span><span className="value">{proposedShare !== null ? formatUsd(proposedShare) : "None yet"}</span></div>
+              </div>
+              <p className="small muted">If nobody agrees by the hard timeout, the contested amount is split equally. The lease then closes.</p>
+              {(canProposeSplit || canConfirm) && (
+                <div className="stack" style={{ gap: 10 }}>
+                  <div className="field">
+                    <label htmlFor="split-share">{canConfirm ? "Confirm the proposed landlord share" : "Landlord share of the contested amount"}</label>
+                    <input id="split-share" inputMode="decimal" value={landlordShare}
+                      onChange={(event) => setLandlordShare(event.target.value)}
+                      placeholder={proposedShare !== null ? formatUsd(proposedShare).replace("$", "") : "2.50"} />
+                    <span className="hint">The tenant receives the rest of the contested amount.</span>
+                  </div>
+                  <button className="button" onClick={() => void split()} disabled={Boolean(busy)}>
+                    {busy ?? (canConfirm ? "Confirm the split" : "Propose this split")}
+                  </button>
+                </div>
+              )}
+              {proposedShare !== null && !canConfirm && role !== "observer" && (
+                <p className="small muted">You proposed {formatUsd(proposedShare)}. The other party can confirm it, or wait for the timeout.</p>
+              )}
+              {canTimeout && (
+                <button className="button secondary" onClick={() => void run("Applying the dispute timeout…", () => finalizeTimeout(leaseId, signer!), "The timeout split was applied and the lease closed.")} disabled={Boolean(busy) || !signer}>
+                  Apply the timeout split
+                </button>
+              )}
+            </section>
+          )}
+
+          {(lease.status === 4 || lease.status === 5) && (
+            <section className="stack" style={{ gap: 10 }} aria-labelledby="closed-heading">
+              <h2 id="closed-heading" style={{ fontSize: "1.35rem" }}>{lease.status === 4 ? "The lease is closed" : "The lease was cancelled"}</h2>
+              <p className="muted">
+                {lease.status === 4
+                  ? "The reserve is fully settled and the vault holds nothing for this lease."
+                  : "No money moved for this lease."}
+              </p>
+              <Link className="button secondary" href={`/app/leases/${id}`}>See the final record</Link>
+            </section>
+          )}
+        </div>
+
+        <aside className="aside-note" aria-label="Move-out summary">
+          <span className="serial">Where things stand</span>
+          <div className="ledger">
+            <div className="ledger-row"><span className="label">Status</span><span className="value">{statusLabel(lease)}</span></div>
+            <div className="ledger-row"><span className="label">Reserve held</span><span className="value">{formatUsd(lease.reserveHeld)}</span></div>
+            <div className="ledger-row"><span className="label">Contested</span><span className="value">{formatUsd(lease.contested)}</span></div>
+            <div className="ledger-row"><span className="label">Move-out started</span><span className="value">{lease.moveOutAt ? formatDate(lease.moveOutAt) : "Not yet"}</span></div>
+            <div className="ledger-row"><span className="label">Claim window ends</span><span className="value">{lease.moveOutAt ? formatDateTime(claimDeadline) : "—"}</span></div>
+            <div className="ledger-row"><span className="label">Response window</span><span className="value">{lease.responseWindow / 86_400} days</span></div>
+            <div className="ledger-row"><span className="label">Dispute timeout</span><span className="value">{lease.hardTimeout / 86_400} days</span></div>
+          </div>
+          <p className="tiny muted">Testnet software, not audited. Test tokens only; no real money moves.</p>
+        </aside>
+      </div>
+    </div>
+  );
+}
