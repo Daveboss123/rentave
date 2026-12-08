@@ -18,7 +18,7 @@ export function readConfig(env: NodeJS.ProcessEnv = process.env) {
   const isFork = env.RENT_VAULT_LOCAL_FORK === "1";
   requireApi(!(production && isFork), 503, "BAD_SERVER_CONFIG", "A production server must use the Aevum deployment.");
   const chain = isFork ? aevumFork : aevumTestnet;
-  const deployBlock = isFork ? env.LOCAL_FORK_DEPLOY_BLOCK : String(aevumDeployment.deployBlock);
+  const deployBlock = isFork ? env.LOCAL_FORK_DEPLOY_BLOCK : (env.AEVUM_DEPLOY_BLOCK || String(aevumDeployment.deployBlock));
   requireApi(deployBlock && /^\d{1,20}$/.test(deployBlock), 503, "LOCAL_DEPLOYMENT_REQUIRED", "A deploy block is required.");
   const vault: Address = isFork ? localAddress(env.LOCAL_FORK_VAULT_ADDRESS) : aevumDeployment.vault.address;
   const forwarder: Address = isFork ? localAddress(env.LOCAL_FORK_FORWARDER_ADDRESS) : aevumDeployment.forwarder.address;
@@ -31,7 +31,7 @@ export function readConfig(env: NodeJS.ProcessEnv = process.env) {
 
   return {
     production, chain, origin: origin.origin, secureCookies: origin.protocol === "https:",
-    rpc: chain.rpcUrls.default.http[0], vault, forwarder, deployBlock: BigInt(deployBlock), token: TUSD8_ADDRESS,
+    rpc: env.AEVUM_RPC_URL || chain.rpcUrls.default.http[0], vault, forwarder, deployBlock: BigInt(deployBlock), token: TUSD8_ADDRESS,
     scope: `${chain.id}:${vault.toLowerCase()}`,
     privateKey: env.RELAYER_PRIVATE_KEY as Hex | undefined,
     trustedHeader: env.TRUSTED_IP_HEADER?.trim().toLowerCase() || undefined,
