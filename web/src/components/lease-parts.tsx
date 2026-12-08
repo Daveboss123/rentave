@@ -70,7 +70,7 @@ export function ActionCard({ label, title, children, aside }: { label: string; t
         <span className="action-label">{label}</span>
         {aside}
       </div>
-      <h3 id="next-action">{title}</h3>
+      <h2 id="next-action">{title}</h2>
       <div className="stack" style={{ gap: 12 }}>{children}</div>
     </section>
   );

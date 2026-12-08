@@ -3,6 +3,7 @@ import type { NextConfig } from "next";
 
 const config: NextConfig = {
   transpilePackages: ["@aevum-kit/aevum"],
+  devIndicators: false,
 };
 
 export default config;

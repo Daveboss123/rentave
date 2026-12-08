@@ -6,32 +6,56 @@ const explorer = "https://explorer-test.qday.info";
 export function SiteFooter() {
   return (
     <footer className="site-footer">
-      <div className="shell footer-grid">
-        <div>
-          <p className="wordmark" style={{ fontSize: "1.2rem", marginBottom: 8 }}>Rent Vault</p>
-          <p>Rent and a refundable reserve, held to the same rules as the tenancy agreement.</p>
-          <p style={{ marginTop: 10 }}>Testnet software. Not audited. Test tokens only.</p>
+      <div className="shell">
+        <div className="footer-grid">
+          <div className="footer-brand">
+            <p className="wordmark" style={{ color: "var(--ink-inverse)", fontSize: "1.3rem" }}>Rent Vault</p>
+            <p>
+              Rent and a refundable reserve, held to the same rules as the tenancy agreement. A small contract with
+              no admin key, no upgrade path and no pause switch.
+            </p>
+            <p className="footer-status">Built on Aevum Testnet</p>
+          </div>
+
+          <div className="footer-col">
+            <p className="footer-heading">Product</p>
+            <Link href="/#how">How it works</Link>
+            <Link href="/#landlords">For landlords</Link>
+            <Link href="/#tenants">For tenants</Link>
+            <Link href="/app">Open the app</Link>
+            <Link href="/demo">Recorded demo</Link>
+          </div>
+
+          <div className="footer-col">
+            <p className="footer-heading">Resources</p>
+            <Link href="/docs">Read the rules</Link>
+            <Link href="/docs#rules">The vault rules</Link>
+            <Link href="/docs#limits">Honest limits</Link>
+            <Link href="/docs#questions">Questions</Link>
+            <Link href="/docs#contracts">Contracts and source</Link>
+          </div>
+
+          <div className="footer-col">
+            <p className="footer-heading">Contracts</p>
+            <a href={`${explorer}/address/${aevumDeployment.vault.address}`} target="_blank" rel="noreferrer">Lease vault</a>
+            <a href={`${explorer}/address/${aevumDeployment.forwarder.address}`} target="_blank" rel="noreferrer">ERC-2771 forwarder</a>
+            <a href={`${explorer}/token/${aevumDeployment.token}`} target="_blank" rel="noreferrer">tUSD8 token</a>
+            <p className="mono tiny" style={{ marginTop: 8 }}>Chain 44005</p>
+          </div>
         </div>
-        <div>
-          <h4>Read</h4>
-          <p><Link href="/docs">How it works</Link></p>
-          <p><Link href="/demo">Recorded sample</Link></p>
-          <p><Link href="/app">Open the app</Link></p>
+
+        <p className="footer-legal">
+          Unaudited testnet software. Not legal or financial advice. Test tokens have no value. Rent Vault is built
+          for the Aevum Builder Challenge; it is not a regulated tenancy-deposit scheme. The on-chain terms hash and
+          the contract are the source of truth.
+        </p>
+
+        <div className="footer-bottom">
+          <span>Rent Vault · Aevum Testnet · 2026</span>
+          <span>Solidity 0.8.24 · Shanghai EVM · OpenZeppelin 5.1.0</span>
         </div>
-        <div>
-          <h4>On Aevum</h4>
-          <p>
-            <a href={`${explorer}/address/${aevumDeployment.vault.address}`} target="_blank" rel="noreferrer">
-              Lease vault
-            </a>
-          </p>
-          <p>
-            <a href={`${explorer}/address/${aevumDeployment.forwarder.address}`} target="_blank" rel="noreferrer">
-              Forwarder
-            </a>
-          </p>
-          <p className="mono tiny">Chain 44005 · tUSD8</p>
-        </div>
+
+        <p className="footer-wordmark" aria-hidden="true">Rent Vault</p>
       </div>
     </footer>
   );

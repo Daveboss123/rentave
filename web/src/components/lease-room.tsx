@@ -19,7 +19,7 @@ import { useWallet } from "@/lib/wallet";
 import { CopyButton } from "./copy-button";
 import { QrCode } from "./qr-code";
 import {
-  ActionCard, Countdown, DocumentHeader, ErrorBlock, LoadingBlock, PeriodRibbon, ReserveGauge, StatusChip,
+  ActionCard, Countdown, ErrorBlock, LoadingBlock, PeriodRibbon, ReserveGauge, StatusChip,
 } from "./lease-parts";
 import { TermsDocument } from "./terms-document";
 
@@ -217,29 +217,60 @@ export function LeaseRoom({ id }: { id: string }) {
   const canFinalizeTimeout = lease.status === 3 && extra !== null && extra.dispute !== null && data.now > BigInt(extra.dispute[1]);
   const inviteLink = inviteKey ? `${typeof window === "undefined" ? "" : window.location.origin}/invite/${id}#${inviteKey}` : null;
 
+  const paidCount = data.periods.filter((period) => period.state === "paid").length;
+  const nextPeriod = data.periods.find((period) => period.state === "due" || period.state === "overdue") ?? null;
+  const roleLabel = role === "landlord" ? "Landlord view" : role === "tenant" ? "Tenant view" : "Read-only view";
+  const title = terms ? `${terms.property.address}${terms.property.unit ? `, ${terms.property.unit}` : ""}` : `Lease RV-${id.padStart(4, "0")}`;
+
   return (
-    <div className="shell stack-lg" style={{ paddingTop: 40 }}>
-      <div className="between">
-        <div className="stack" style={{ gap: 4 }}>
-          <span className="serial">
-            Lease RV-{id.padStart(4, "0")} · {role === "landlord" ? "Landlord view" : role === "tenant" ? "Tenant view" : "Read-only view"}
-          </span>
-          <h1 style={{ fontSize: "clamp(1.9rem, 4.5vw, 3.1rem)" }}>
-            {terms ? `${terms.property.address}${terms.property.unit ? `, ${terms.property.unit}` : ""}` : `Lease RV-${id.padStart(4, "0")}`}
-          </h1>
+    <div className="shell lease-page">
+      <header className="lease-head">
+        <div>
+          <span className="kicker">Lease RV-{id.padStart(4, "0")} · {roleLabel}</span>
+          <h1 className="lease-title">{title}</h1>
+          <div className="lease-parties">
+            <div><span>Landlord</span>{shortAddress(lease.landlord)}</div>
+            <div>
+              <span>Tenant</span>
+              {lease.tenant && lease.tenant !== "0x0000000000000000000000000000000000000000" ? shortAddress(lease.tenant) : "Not accepted yet"}
+            </div>
+            <div><span>Started</span>{lease.start ? formatDate(lease.start) : "Not yet"}</div>
+          </div>
         </div>
-        <div className="row">
+        <div className="lease-head-actions">
           <StatusChip tone={statusTone(lease)}>{statusLabel(lease)}</StatusChip>
           <Link className="button secondary small" href="/app">All leases</Link>
         </div>
+      </header>
+
+      {error && <div className="error-box" role="alert" style={{ marginTop: "var(--space-4)" }}><p>{error}</p></div>}
+
+      <div className="stat-strip" style={{ marginTop: "var(--space-5)" }}>
+        <div className="stat"><span className="stat-label">Monthly rent</span><span className="stat-value">{formatUsd(lease.rent)}</span></div>
+        <div className="stat"><span className="stat-label">Reserve</span><span className="stat-value">{formatUsd(lease.reserveHeld)} / {formatUsd(lease.reserveTarget)}</span></div>
+        <div className="stat"><span className="stat-label">Periods paid</span><span className="stat-value">{paidCount} / {lease.numPeriods}</span></div>
+        <div className="stat"><span className="stat-label">Next</span><span className="stat-value">{nextPeriod ? `P${nextPeriod.period + 1}` : "None due"}</span></div>
       </div>
 
-      {error && <div className="error-box" role="alert"><p>{error}</p></div>}
+      <div className="doc-strip">
+        <div className="between">
+          <div className="row" style={{ gap: "var(--space-3)" }}>
+            <span className="kicker">Tenancy document</span>
+            {terms ? (
+              <span className="verified">Verified against the chain</span>
+            ) : (
+              <span className="tiny muted">
+                {documentState === "loading" ? "Checking the saved document…" : "Not loaded in this browser"}
+              </span>
+            )}
+          </div>
+          <span className="tiny muted mono">
+            {lease.termsHash.slice(0, 10)}…{lease.termsHash.slice(-6)}
+          </span>
+        </div>
+      </div>
 
-      <DocumentHeader id={id} landlord={lease.landlord} tenant={lease.tenant} start={lease.start}
-        termsHash={lease.termsHash} verified={Boolean(terms)} />
-
-      <div className="lease-grid">
+      <div className="lease-layout">
         <div className="stack-lg">
           {action && (
             <ActionCard label={action.label} title={action.title} aside={<StatusChip tone={action.tone}>{action.label}</StatusChip>}>
@@ -283,10 +314,10 @@ export function LeaseRoom({ id }: { id: string }) {
             </ActionCard>
           )}
 
-          <section className="stack" style={{ gap: 14 }} aria-labelledby="periods-heading">
-            <div className="between">
-              <h2 id="periods-heading" style={{ fontSize: "1.4rem" }}>Rent periods</h2>
-              <span className="small muted">{data.periods.filter((period) => period.state === "paid").length} of {lease.numPeriods} paid</span>
+          <section className="block" aria-labelledby="periods-heading">
+            <div className="block-head">
+              <h2 id="periods-heading">Rent periods</h2>
+              <span className="small muted">{paidCount} of {lease.numPeriods} paid</span>
             </div>
             <PeriodRibbon periods={data.periods} />
             <div className="table-wrap">
@@ -315,9 +346,9 @@ export function LeaseRoom({ id }: { id: string }) {
             </div>
           </section>
 
-          <section className="stack" style={{ gap: 14 }} aria-labelledby="reserve-heading">
-            <div className="between">
-              <h2 id="reserve-heading" style={{ fontSize: "1.4rem" }}>Reserve</h2>
+          <section className="block" aria-labelledby="reserve-heading">
+            <div className="block-head">
+              <h2 id="reserve-heading">Reserve</h2>
               {lease.cureDeadline > 0 && <Countdown deadline={lease.cureDeadline} now={data.now} prefix="Top-up window" />}
             </div>
             <ReserveGauge held={lease.reserveHeld} target={lease.reserveTarget} />
@@ -333,9 +364,9 @@ export function LeaseRoom({ id }: { id: string }) {
           </section>
 
           {lease.status === 2 && (
-            <section className="stack" style={{ gap: 14 }} aria-labelledby="moveout-heading">
-              <div className="between">
-                <h2 id="moveout-heading" style={{ fontSize: "1.4rem" }}>Move-out</h2>
+            <section className="block" aria-labelledby="moveout-heading">
+              <div className="block-head">
+                <h2 id="moveout-heading">Move-out</h2>
                 <Countdown deadline={claimDeadline} now={data.now} prefix="Claim window" />
               </div>
               <div className="ledger">
@@ -369,9 +400,9 @@ export function LeaseRoom({ id }: { id: string }) {
           )}
 
           {lease.status === 3 && (
-            <section className="stack" style={{ gap: 14 }} aria-labelledby="dispute-heading">
-              <div className="between">
-                <h2 id="dispute-heading" style={{ fontSize: "1.4rem" }}>Disputed amount</h2>
+            <section className="block" aria-labelledby="dispute-heading">
+              <div className="block-head">
+                <h2 id="dispute-heading">Disputed amount</h2>
                 {extra?.dispute && <Countdown deadline={extra.dispute[1]} now={data.now} prefix="Hard timeout" />}
               </div>
               <div className="ledger">
@@ -392,9 +423,9 @@ export function LeaseRoom({ id }: { id: string }) {
             </section>
           )}
 
-          <section className="stack" style={{ gap: 14 }} aria-labelledby="activity-heading">
-            <div className="between">
-              <h2 id="activity-heading" style={{ fontSize: "1.4rem" }}>Activity</h2>
+          <section className="block" aria-labelledby="activity-heading">
+            <div className="block-head">
+              <h2 id="activity-heading">Activity</h2>
               <span className="small muted">Every row has a receipt.</span>
             </div>
             {!data.events.length ? (
@@ -416,9 +447,9 @@ export function LeaseRoom({ id }: { id: string }) {
           </section>
         </div>
 
-        <aside className="stack-lg">
-          <section className="stack" style={{ gap: 12 }} aria-labelledby="details-heading">
-            <h2 id="details-heading" style={{ fontSize: "1.25rem" }}>Lease details</h2>
+        <aside className="rail">
+          <section className="rail-card" aria-labelledby="details-heading">
+            <h2 id="details-heading">Lease details</h2>
             <div className="ledger">
               <div className="ledger-row"><span className="label">Monthly rent</span><span className="value">{formatUsd(lease.rent)}</span></div>
               <div className="ledger-row"><span className="label">Reserve held</span><span className="value">{formatUsd(lease.reserveHeld)}</span></div>
@@ -435,8 +466,8 @@ export function LeaseRoom({ id }: { id: string }) {
             </div>
           </section>
 
-          <section className="stack" style={{ gap: 12 }} aria-labelledby="documents-heading">
-            <h2 id="documents-heading" style={{ fontSize: "1.25rem" }}>Documents</h2>
+          <section className="rail-card" aria-labelledby="documents-heading">
+            <h2 id="documents-heading">Documents</h2>
             <div className="stack" style={{ gap: 6 }}>
               <span className="small muted">Terms hash on Aevum</span>
               <span className="mono tiny" style={{ overflowWrap: "anywhere" }}>{lease.termsHash}</span>
@@ -454,8 +485,8 @@ export function LeaseRoom({ id }: { id: string }) {
           </section>
 
           {lease.status === 0 && role === "landlord" && (
-            <section className="stack" style={{ gap: 12 }} aria-labelledby="invite-heading">
-              <h2 id="invite-heading" style={{ fontSize: "1.25rem" }}>Invitation</h2>
+            <section className="rail-card" aria-labelledby="invite-heading">
+              <h2 id="invite-heading">Invitation</h2>
               {inviteLink ? (
                 <>
                   <div className="field">
@@ -476,8 +507,8 @@ export function LeaseRoom({ id }: { id: string }) {
           )}
 
           {lease.status === 1 && role === "tenant" && (
-            <section className="stack" style={{ gap: 10 }} aria-labelledby="record-heading">
-              <h2 id="record-heading" style={{ fontSize: "1.25rem" }}>Rent record</h2>
+            <section className="rail-card" aria-labelledby="record-heading">
+              <h2 id="record-heading">Rent record</h2>
               <p className="small muted">Create a read-only link with the dates, on-time count and a verification link. It can be revoked.</p>
               {share ? (
                 <>
@@ -496,8 +527,8 @@ export function LeaseRoom({ id }: { id: string }) {
             </section>
           )}
 
-          <section className="stack" style={{ gap: 8 }}>
-            <span className="serial">On Aevum Testnet</span>
+          <section className="rail-card">
+            <span className="kicker">On Aevum Testnet</span>
             <p className="tiny muted">Test tokens only. No real money moves. This contract is not audited.</p>
             <span className="tiny muted">Lease RV-{id.padStart(4, "0")}</span>
           </section>

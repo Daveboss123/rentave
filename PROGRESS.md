@@ -79,3 +79,19 @@ The upstream baseline is the unmodified starter revision checked out in `%LOCALA
 - [x] Recorded demo with a compressed clock and sample-data labeling.
 - [x] Route-by-route browser smoke test against the live deployment; favicon 404 fixed.
 - [ ] Browser lifecycle on a local fork or approved live-wallet pass.
+
+## Visual redesign (in progress)
+
+- [x] Captured Ramp, Paddle and Mercury at 1440/390 px with measured DOM values; stored in git-ignored `docs/design-refs/`.
+- [x] Wrote `docs/DESIGN.md`: per-site analysis, synthesis, Mobbin status, current-UI audit, design system.
+- [x] Attempted Mobbin; login-gated, so recorded the exact access needed and used Wise/Monzo/Linear/Notion as a public fallback.
+- [x] Captured every current screen at 1440/390 px into `docs/design-refs/current/` and wrote the blunt "Current problems" audit.
+- [x] Built `web/src/styles/tokens.css` (colour, type scale, spacing, layout, radii, motion) and rebuilt `globals.css` on those tokens.
+- [x] Redesigned the global header (sticky, 4 links + Docs, Testnet badge, Open app, mobile sheet) and the dark multi-column footer.
+- [x] Redesigned the landing page: serif hero with a real lease-room preview, problem, how it works, landlord/tenant paths, reserve explainer, receipts/evidence, trust, FAQ and dark closing band.
+- [x] Redesigned the lease room: page header, 4-stat strip, document strip, next-action card, ribbon, reserve, activity and a right rail.
+- [x] `pnpm typecheck` clean; `pnpm build --webpack` compiled and generated all 17 routes (advisory retry only).
+- [x] Browser pass on the redesign: no horizontal overflow at 1440/390, no runtime errors, mobile sheet opens.
+- [ ] **Awaiting approval** of the design system, landing and lease room before rolling out the remaining screens.
+- [ ] Redesign dashboard, new lease, invite, pay, move-out, receipt, settings, demo and docs (one commit each).
+- [ ] Final consistency, accessibility, 360 px and Lighthouse pass.

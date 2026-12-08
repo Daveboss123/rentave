@@ -1,0 +1,112 @@
+/* Rent Vault design tokens — the single source of visual values.
+   Every colour, size, space and radius in the app should come from here. */
+
+:root {
+  /* ---- Colour: warm paper + ink ---- */
+  --paper: #f6f1e7;
+  --paper-raised: #fbf7ef;
+  --paper-sunken: #ede5d6;
+  --ink: #17140f;
+  --ink-2: #4a443b;
+  --ink-3: #6b6357;
+  --ink-inverse: #f6f1e7;
+  --ink-inverse-2: #c9c2b4;
+  --rule: #d8cfbd;
+  --rule-soft: #e6ddcb;
+  --rule-strong: #17140f;
+  --on-dark-rule: rgba(246, 241, 231, 0.18);
+  --on-dark-rule-strong: rgba(246, 241, 231, 0.34);
+
+  /* ---- Accent: one deep green ---- */
+  --accent: #174a3a;
+  --accent-hover: #0f3a2d;
+  --accent-ink: #f6f1e7;
+  --accent-soft: #dce6de;
+  --accent-soft-2: #eaf0ea;
+
+  /* ---- Status: only for status ---- */
+  --paid: #2f6b4f;
+  --paid-soft: #dfeae2;
+  --due: #8a5a12;
+  --due-soft: #f1e6cf;
+  --late: #a33a2b;
+  --late-soft: #f2ded9;
+  --neutral: #6b6357;
+  --neutral-soft: #e9e2d5;
+
+  /* ---- Typography ---- */
+  --serif: "Fraunces", Georgia, "Times New Roman", serif;
+  --sans: "Instrument Sans", "Segoe UI", system-ui, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", monospace;
+
+  --text-xs: 0.75rem;      /* 12 / 16 */
+  --text-sm: 0.875rem;     /* 14 / 20 */
+  --text-base: 1rem;       /* 16 / 26 */
+  --text-md: 1.125rem;     /* 18 / 28 */
+  --text-lg: 1.5rem;       /* 24 / 30 */
+  --text-xl: 2rem;         /* 32 / 36 */
+  --text-2xl: 3rem;        /* 48 / 50 */
+  --text-3xl: 4rem;        /* 64 / 62 */
+  --text-4xl: 5rem;        /* 80 / 76 */
+
+  --leading-xs: 1.33;
+  --leading-sm: 1.43;
+  --leading-base: 1.625;
+  --leading-md: 1.55;
+  --leading-lg: 1.25;
+  --leading-xl: 1.125;
+  --leading-2xl: 1.04;
+  --leading-3xl: 0.97;
+  --leading-4xl: 0.95;
+
+  --tracking-tight: -0.02em;
+  --tracking-tighter: -0.03em;
+  --tracking-wide: 0.04em;
+  --tracking-wider: 0.08em;
+
+  --weight-regular: 400;
+  --weight-medium: 500;
+  --weight-semibold: 600;
+
+  /* ---- Spacing: 8-pt with 4 micro ---- */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+  --space-8: 64px;
+  --space-9: 80px;
+  --space-10: 96px;
+  --space-11: 128px;
+
+  /* ---- Layout ---- */
+  --container-reading: 720px;
+  --container-content: 1120px;
+  --container-wide: 1280px;
+  --gutter: 24px;
+  --gutter-mobile: 16px;
+  --grid-gap: 24px;
+
+  /* ---- Radii ---- */
+  --radius-sm: 4px;
+  --radius-md: 10px;
+  --radius-round: 999px;
+
+  /* ---- Elevation (used sparingly) ---- */
+  --shadow-sheet: 0 24px 60px -20px rgba(23, 20, 15, 0.35);
+  --shadow-pop: 0 8px 24px -12px rgba(23, 20, 15, 0.28);
+
+  /* ---- Motion ---- */
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --dur-hover: 120ms;
+  --dur-state: 180ms;
+  --dur-sheet: 240ms;
+
+  /* ---- Z-index ---- */
+  --z-header: 40;
+  --z-sheet: 60;
+  --z-modal: 70;
+  --z-toast: 80;
+}

@@ -20,3 +20,10 @@ web/.data/
 deployments/.aevum-evidence-in-progress.*
 
 .playwright-mcp/
+
+# Third-party design references and throwaway study scripts
+docs/design-refs/
+scripts/design-study/
+# Local browser-lifecycle helpers (read throwaway keys from web/.data/)
+web/tools/
+
