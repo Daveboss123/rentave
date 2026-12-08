@@ -111,11 +111,11 @@ export function Dashboard() {
         </button>
       </div>
 
-      {session.address !== wallet.address && !session.loading && (
+      {!session.signedIn && !session.loading && (
         <div className="notice dashboard-session">
           <UiIcon name="lock" />
           <p><strong>Sign in to save documents</strong> You can view leases without signing in. A wallet signature lets you save lease documents and share a rent record.</p>
-          <button className="button secondary small" onClick={() => void session.signIn().catch(() => undefined)}>Sign in</button>
+          <button className="button secondary small" disabled={session.signingIn} onClick={() => void session.signIn().catch(() => undefined)}>{session.signingIn ? "Signing in…" : "Sign in"}</button>
         </div>
       )}
       {session.error && <div className="error-box" role="alert" style={{ marginTop: "var(--space-4)" }}>{session.error}</div>}

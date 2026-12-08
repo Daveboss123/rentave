@@ -7,15 +7,22 @@ import { cancelLease, createLease } from "@/lib/actions";
 import { getInviteEnvelope, saveDocument } from "@/lib/api";
 import { readLease } from "@/lib/chain";
 import { formatTusd8, parseTusd8 } from "@/lib/format";
+import { forgetInviteBackup, invitationPath, keyFromLeaseFragment, readInviteBackup, saveInviteBackup } from "@/lib/invite-backup";
 import { useSession } from "@/lib/session";
 import { buildTerms, canonicalTerms, decryptDocument, encryptDocument, newInviteKey, parseTerms, termsHash, TERM_DEFAULTS, type TermsInput } from "@/lib/terms";
 import { useWallet } from "@/lib/wallet";
+import { sameWalletAddress } from "@/lib/wallet-address";
 import { CopyButton } from "./copy-button";
 import { QrCode } from "./qr-code";
 import { TermsDocument } from "./terms-document";
+import { UiIcon } from "./ui-icon";
 
 const DRAFT_KEY = "rentave-new-lease-draft";
 const STEPS = ["Property", "Money", "Rules", "Review"] as const;
+type CreatedLease = {
+  leaseId: bigint; landlord: Address; inviteSigner: Address; key: Hex;
+  txHash: Hex | null; termsHash: Hex; backedUp: boolean;
+};
 
 function stepProblem(step: number, form: TermsInput): string | null {
   try {
@@ -56,7 +63,7 @@ export function NewLeaseWizard() {
   const [form, setForm] = useState<TermsInput>(TERM_DEFAULTS);
   const [advanced, setAdvanced] = useState(false);
   const [invite, setInvite] = useState<{ key: Hex; address: Address } | null>(null);
-  const [created, setCreated] = useState<{ leaseId: bigint; link: string; txHash: Hex | null; termsHash: Hex; key: Hex } | null>(null);
+  const [created, setCreated] = useState<CreatedLease | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -79,29 +86,39 @@ export function NewLeaseWizard() {
     try { window.localStorage.setItem(DRAFT_KEY, JSON.stringify(form)); } catch { /* Storage is optional. */ }
   }, [form, hydrated]);
 
-  // Recover the share step when the invite key is still in the URL fragment after a reload.
+  // Reopen the share step from this browser's backup, or an older room link's fragment.
   useEffect(() => {
-    if (!invite) return;
-    const params = new URLSearchParams(window.location.hash.replace(/^#/, ""));
+    if (!wallet.address || !session.signedIn) return;
+    const fragment = window.location.hash;
+    const params = new URLSearchParams(fragment.replace(/^#/, ""));
     const rawId = params.get("lease");
-    const rawKey = params.get("key");
-    if (!rawId || !/^[1-9]\d{0,17}$/.test(rawId) || !rawKey || !/^0x[0-9a-fA-F]{64}$/.test(rawKey)) return;
+    if (!rawId || !/^[1-9]\d{0,17}$/.test(rawId)) return;
     let active = true;
     void (async () => {
       try {
         const id = BigInt(rawId);
         const lease = await readLease(id);
+        if (lease.status !== 0 || !sameWalletAddress(lease.landlord, wallet.address)) return;
+        const scope = { leaseId: rawId, landlord: lease.landlord, inviteSigner: lease.inviteSigner };
+        const fragmentKey = keyFromLeaseFragment(fragment, scope);
+        const key = fragmentKey ?? await readInviteBackup(scope);
+        if (!key) return;
         const envelope = await getInviteEnvelope(rawId);
-        const canonical = await decryptDocument(envelope.iv, envelope.ciphertext, rawKey as Hex);
+        const canonical = await decryptDocument(envelope.iv, envelope.ciphertext, key);
         const terms = parseTerms(canonical);
         if (termsHash(terms) !== lease.termsHash) throw new Error("The recovered document does not match the lease.");
+        const backedUp = fragmentKey ? await saveInviteBackup(scope, fragmentKey) : true;
         if (!active) return;
-        setCreated({ leaseId: id, link: `${window.location.origin}/invite/${rawId}#${rawKey}`, txHash: null, termsHash: lease.termsHash, key: rawKey as Hex });
+        if (backedUp && fragmentKey) window.history.replaceState(null, "", `/app/leases/new#lease=${rawId}`);
+        setCreated((current) => current?.leaseId === id ? current : {
+          leaseId: id, landlord: lease.landlord, inviteSigner: lease.inviteSigner, backedUp,
+          txHash: null, termsHash: lease.termsHash, key,
+        });
         setStep(4);
       } catch { /* Fall back to the form. */ }
     })();
     return () => { active = false; };
-  }, [invite]);
+  }, [wallet.address, session.signedIn]);
 
   const terms = useMemo(() => {
     if (!wallet.address || !invite) return null;
@@ -118,6 +135,12 @@ export function NewLeaseWizard() {
   }, [form.rent, form.reserveMonths, form.months]);
 
   const problem = step < 4 ? stepProblem(step, form) : null;
+  const createBlocked = !wallet.address ? "Connect the landlord wallet to create the lease."
+    : !invite ? "Preparing your private invitation…"
+    : !terms ? "Check the lease details before creating it."
+    : session.loading ? "Checking your sign-in…"
+    : session.signingIn ? "Finish signing in with your wallet."
+    : null;
 
   function update(key: keyof TermsInput, value: string) {
     setForm((current) => ({ ...current, [key]: value }));
@@ -136,26 +159,32 @@ export function NewLeaseWizard() {
     if (!invite || !terms) { setError("Check the lease values before creating it."); return; }
     setError(null);
     setNotice(null);
+    setBusy("Preparing your lease…");
     try {
       if (wallet.chainId !== 44005) await wallet.switchToAevum();
-      if (session.address !== wallet.address) await session.signIn();
+      if (!session.signedIn) {
+        setBusy("Sign in with the landlord wallet. No funds move.");
+        await session.signIn();
+      }
+      const canonical = canonicalTerms(terms);
+      const envelope = await encryptDocument(canonical, invite.key);
       const signer = { address: wallet.address, signTypedData: wallet.signTypedData };
       setBusy("Creating the lease on Aevum. Confirm the signature in your wallet.");
       const action = await createLease(terms, invite.address, signer);
       setBusy("Saving the encrypted terms document…");
-      const canonical = canonicalTerms(terms);
-      const envelope = await encryptDocument(canonical, invite.key);
-      await saveDocument(String(action.leaseId), canonical, envelope);
-      const lease = await readLease(action.leaseId);
-      if (lease.termsHash.toLowerCase() !== termsHash(terms).toLowerCase()) {
+      const leaseId = action.leaseId.toString();
+      const saved = await saveDocument(leaseId, canonical, envelope);
+      if (saved.termsHash.toLowerCase() !== termsHash(terms).toLowerCase()) {
         throw new Error("The lease was created, but its terms hash did not match. Do not share this invitation.");
       }
-      const link = `${window.location.origin}/invite/${action.leaseId}#${invite.key}`;
-      window.history.replaceState(null, "", `/app/leases/new#lease=${action.leaseId}&key=${invite.key}`);
+      const scope = { leaseId, landlord: wallet.address, inviteSigner: invite.address };
+      const backedUp = await saveInviteBackup(scope, invite.key);
+      window.history.replaceState(null, "", `/app/leases/new#lease=${leaseId}${backedUp ? "" : `&key=${invite.key}`}`);
       try { window.localStorage.removeItem(DRAFT_KEY); } catch { /* Storage is optional. */ }
-      setCreated({ leaseId: action.leaseId, link, txHash: action.hash, termsHash: lease.termsHash, key: invite.key });
+      setCreated({ leaseId: action.leaseId, landlord: scope.landlord, inviteSigner: scope.inviteSigner,
+        txHash: action.hash, termsHash: saved.termsHash, key: invite.key, backedUp });
       setStep(4);
-      setNotice("Lease created. Copy the invitation link now; it is the only copy of the key.");
+      setNotice("Lease created. Send the private invitation to your intended tenant.");
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "The lease could not be created.");
     } finally {
@@ -171,6 +200,7 @@ export function NewLeaseWizard() {
     try {
       const signer = { address: wallet.address, signTypedData: wallet.signTypedData };
       await cancelLease(created.leaseId, signer);
+      void forgetInviteBackup({ leaseId: created.leaseId.toString(), landlord: created.landlord, inviteSigner: created.inviteSigner });
       setCreated(null);
       setNotice("The lease was cancelled. No money moved.");
       window.history.replaceState(null, "", "/app/leases/new");
@@ -179,7 +209,10 @@ export function NewLeaseWizard() {
     } finally { setBusy(null); }
   }
 
-  if (created) {
+  if (created && session.signedIn && sameWalletAddress(created.landlord, wallet.address)) {
+    const invitePath = invitationPath(created.leaseId.toString(), created.key);
+    const link = window.location.origin + invitePath;
+    const roomPath = `/app/leases/${created.leaseId}${created.backedUp ? "" : `#lease=${created.leaseId}&key=${created.key}`}`;
     return (
       <div className="stack-lg">
         <header className="page-head">
@@ -201,27 +234,26 @@ export function NewLeaseWizard() {
             <div className="invite-card">
               <div className="stack" style={{ gap: 4 }}>
                 <span className="serial">Invitation key</span>
-                <p className="small muted">The link carries the key that unlocks the lease document. It is the only copy.</p>
+                 <p className="small muted">{created.backedUp
+                   ? "An encrypted backup is saved in this browser. Open the lease room with the landlord wallet to copy it again."
+                   : "This browser couldn’t save a backup. Copy and keep the full invitation link."}</p>
               </div>
               <div className="field">
                 <label htmlFor="invite-link">Invitation link</label>
                 <div className="invite-link-row">
-                  <input id="invite-link" className="mono small" readOnly value={created.link} onFocus={(event) => event.currentTarget.select()} />
-                  <CopyButton value={created.link} label="Copy link" />
+                  <input id="invite-link" className="mono small" readOnly value={link} onFocus={(event) => event.currentTarget.select()} />
+                  <CopyButton value={link} label="Copy invitation" />
                 </div>
                 <span className="hint">The part after the # stays in the browser. It is never sent to the server or written to a log.</span>
               </div>
               <div className="row">
-                <Link className="button secondary small" href={created.link.replace(window.location.origin, "")}>Open the invitation</Link>
-                <Link className="button small" href={`/app/leases/${created.leaseId}#lease=${created.leaseId}&key=${created.key}`}>Open the lease room</Link>
+                <Link className="button secondary small" href={invitePath}>Open the invitation</Link>
+                <Link className="button small" href={roomPath}>Open the lease room</Link>
               </div>
             </div>
 
             <div className="notice warn">
               <p>Anyone with this link can claim the lease as their own tenant. Share it only with the person you mean to rent to.</p>
-            </div>
-            <div className="notice">
-              <p>If you lose this link, cancel the lease and create a new one. The key cannot be recovered.</p>
             </div>
 
             <div className="wizard-foot">
@@ -234,7 +266,7 @@ export function NewLeaseWizard() {
 
           <aside className="wizard-aside" aria-label="Invitation details">
             <div className="panel-soft" style={{ display: "grid", justifyItems: "center", gap: 12, padding: "var(--space-4)" }}>
-              <QrCode value={created.link} />
+              <QrCode value={link} />
               <p className="small muted" style={{ textAlign: "center" }}>Scan to open the invitation on a phone.</p>
             </div>
             <div className="ledger">
@@ -294,14 +326,15 @@ export function NewLeaseWizard() {
           </div>
         </div>
       )}
-      {wallet.address && session.address !== wallet.address && !session.loading && (
+      {wallet.address && !session.signedIn && !session.loading && (
         <div className="notice">
           <div className="between">
-            <span>Sign in once so the encrypted terms document can be saved. This signature sends no money.</span>
-            <button className="button secondary small" onClick={() => void session.signIn().catch(() => undefined)}>Sign in</button>
+            <span>Sign in to save the agreement and prepare the private invitation. No funds move.</span>
+            <button className="button secondary small" disabled={session.signingIn || Boolean(busy)} onClick={() => void session.signIn().catch(() => undefined)}>{session.signingIn ? "Signing in…" : "Sign in"}</button>
           </div>
         </div>
       )}
+      {session.signedIn && <p className="wizard-session-ready small" role="status"><UiIcon name="check" size={16} /> Signed in. Ready to save the agreement.</p>}
       {wallet.error && <div className="error-box" role="alert">{wallet.error}</div>}
       {session.error && <div className="error-box" role="alert">{session.error}</div>}
 
@@ -352,7 +385,7 @@ export function NewLeaseWizard() {
               </div>
               <fieldset className="field" style={{ border: 0, padding: 0, margin: 0 }}>
                 <legend className="field-label" style={{ marginBottom: 8 }}>Reserve</legend>
-                <div className="choice-row" role="radiogroup" aria-label="Reserve">
+                <div className="choice-row">
                   {[1, 2, 3].map((months) => (
                     <label key={months} className="choice">
                       <input type="radio" name="reserve" value={months} checked={form.reserveMonths === String(months)}
@@ -409,17 +442,17 @@ export function NewLeaseWizard() {
             <section className="step-block" aria-labelledby="review-heading">
               <h2 id="review-heading">Review</h2>
               {terms ? <TermsDocument terms={terms} draft /> : (
-                <div className="empty"><p>Connect the landlord wallet to preview the document.</p></div>
+                <div className="empty"><p>{wallet.address ? "Check the lease details to preview the agreement." : "Connect the landlord wallet to preview the agreement."}</p></div>
               )}
               <div className="notice">
                 <p><strong>You are about to create a lease in Proposed state.</strong> No money moves until a tenant accepts the invitation. The landlord can cancel an unaccepted lease at any time.</p>
               </div>
               <div className="wizard-foot">
-                <button className="button" onClick={() => void create()} disabled={Boolean(busy) || !terms || !wallet.address}>
+                <button className="button" onClick={() => void create()} disabled={Boolean(busy || createBlocked)} aria-describedby="create-lease-hint">
                   {busy ?? "Create lease and get the invitation link"}
                 </button>
                 <button className="button secondary" onClick={() => setStep(3)} disabled={Boolean(busy)}>Back</button>
-                <span className="foot-hint">Signing creates the lease on Aevum. Nothing is paid until the tenant accepts.</span>
+                <span id="create-lease-hint" className="foot-hint">{createBlocked ?? "Signing creates the lease on Aevum. Nothing is paid until the tenant accepts."}</span>
               </div>
               {busy && <p className="small muted" role="status">{busy}</p>}
             </section>
@@ -452,7 +485,7 @@ export function NewLeaseWizard() {
             <div className="ledger-row"><span className="label">Reserve</span><span className="value">{form.reserveMonths}× rent</span></div>
             <div className="ledger-row"><span className="label">Starts</span><span className="value">When accepted</span></div>
           </div>
-          <p className="tiny muted">A draft saved in this browser. The invitation key is created only when you create the lease.</p>
+          <p className="tiny muted">Your draft stays in this browser. Once the lease is created, you can copy its private invitation from the lease room.</p>
           <p className="tiny muted">Testnet only; no real money moves.</p>
         </aside>
       </div>

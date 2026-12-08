@@ -174,7 +174,7 @@ export default function DocsPage() {
               </details>
               <details className="faq-item">
                 <summary>What is the invite key?</summary>
-                <div className="faq-body">A private key created for one invitation. It stays in the URL fragment, never reaches the server, and signs a claim that is bound to the tenant&apos;s address.</div>
+                <div className="faq-body">A key for one invitation. It travels after the # in the link and never reaches the server. A signed-in landlord can copy an unused invite again from the same browser. A normal lease page link can’t be used to claim the lease.</div>
               </details>
             </div>
           </section>

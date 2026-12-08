@@ -178,7 +178,7 @@ Eviction or legal process, fiat on/off-ramps, KYC, lending of any kind, ERC-4337
    - **Money:** monthly rent, number of months (1–36), reserve (1×, 2× or 3× rent; default 2×). The screen shows a live summary: *"Tenant pays $X now (reserve $Y + first month $Z), then $Z each month."*
    - **Rules:** due-date rhythm (monthly), grace period (default 5 days), cure window after a reserve claim (default 14 days), move-out windows (defaults in section 8.3). Advanced values sit behind a single "Adjust rules" disclosure.
    - **Review:** a plain-language lease summary and a preview of the terms document. Landlord signs; the lease is created on-chain in state **Proposed**.
-3. The app shows the **invite link** and QR code. The link carries the invite key in the URL fragment (never sent to servers). Landlord shares it by any channel. Landlord can cancel an unaccepted lease at any time.
+3. The app shows the **invite link** and QR code. The link carries the invite key in the URL fragment (never sent to servers). The signed-in landlord can re-copy it from the same browser’s encrypted backup until the lease is accepted or cancelled. The landlord can cancel an unaccepted lease at any time.
 
 ### Journey B — Tenant accepts and funds
 
@@ -751,7 +751,7 @@ Each step shows the real transaction link and a one-line "what the contract just
 | Time manipulation | Windows are coarse; validators' small skew is immaterial |
 | Evidence tampering | Hash anchored on-chain at the time of proposal |
 | Privacy | On-chain addresses and amounts are public; documents are access-controlled off-chain; shared records are opt-in and revocable. Stated plainly in the FAQ |
-| Secret leakage | Invite key lives in the URL fragment only; session tokens are httpOnly; no private keys in the repo |
+| Secret leakage | Invite key travels in the URL fragment and has a browser-only encrypted backup; session cookies are HttpOnly; no private keys in the repo |
 
 **Not audited.** The docs and README say so.
 

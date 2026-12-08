@@ -16,7 +16,10 @@ export async function getSession() {
   return request<{ address: Address | null }>("/api/auth/session");
 }
 export async function startSession(address: Address, sign: (message: string) => Promise<Hex>) {
-  const challenge = await request<{ challengeId: string; message: string }>(`/api/auth/nonce?address=${address}`);
+  const challenge = await request<{ challengeId: string; message: string; origin?: string }>(`/api/auth/nonce?address=${address}`);
+  if (challenge.origin && typeof window !== "undefined" && challenge.origin !== window.location.origin) {
+    throw new ApiError("BAD_ORIGIN", `Open ${challenge.origin} to sign in.`, 403);
+  }
   const signature = await sign(challenge.message);
   return request<{ address: Address }>("/api/auth/verify", { method: "POST", body: JSON.stringify({ challengeId: challenge.challengeId, signature }) });
 }

@@ -10,6 +10,7 @@ import {
 import { createShare, getDocument } from "@/lib/api";
 import { readChecklistHash, readDispute, readLeaseEnd, readProposal } from "@/lib/chain";
 import { formatDate, formatDateTime, formatTusd8, shortAddress } from "@/lib/format";
+import { forgetInviteBackup } from "@/lib/invite-backup";
 import { nextAction, roleOf, statusLabel, statusTone } from "@/lib/lease-view";
 import { rememberShare } from "@/lib/shares";
 import { useSession } from "@/lib/session";
@@ -17,7 +18,7 @@ import { parseTerms, termsHash, type LeaseTerms } from "@/lib/terms";
 import { useLeaseData } from "@/lib/use-lease";
 import { useWallet } from "@/lib/wallet";
 import { CopyButton } from "./copy-button";
-import { QrCode } from "./qr-code";
+import { LeaseInvitation } from "./lease-invitation";
 import {
   ActionCard, Countdown, ErrorBlock, LoadingBlock, PeriodRibbon, ReserveGauge, StatusChip,
 } from "./lease-parts";
@@ -96,8 +97,6 @@ function describeEvent(name: string, args: Record<string, unknown>): string | nu
   return parts.length ? parts.join(" · ") : null;
 }
 
-const same = (a?: string | null, b?: string | null) => Boolean(a && b && a.toLowerCase() === b.toLowerCase());
-
 export function LeaseRoom({ id }: { id: string }) {
   const wallet = useWallet();
   const session = useSession();
@@ -109,19 +108,20 @@ export function LeaseRoom({ id }: { id: string }) {
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [share, setShare] = useState<{ token: string; path: string; expiresAt: number } | null>(null);
-  const [inviteKey, setInviteKey] = useState<Hex | null>(null);
 
   const lease = data?.lease ?? null;
   const role = lease ? roleOf(lease, wallet.address) : "observer";
   const action = lease && data ? nextAction(lease, leaseId!, role, data.periods, data.now) : null;
-  const party = Boolean(lease && wallet.address && (same(lease.landlord, wallet.address) || same(lease.tenant, wallet.address)));
+  const party = role !== "observer";
   const signer = wallet.address ? { address: wallet.address, signTypedData: wallet.signTypedData } : null;
 
+  const landlordAddress = lease?.landlord;
+  const inviteSigner = lease?.inviteSigner;
   useEffect(() => {
-    const params = new URLSearchParams(window.location.hash.replace(/^#/, ""));
-    const raw = params.get("key");
-    if (params.get("lease") === id && raw && /^0x[0-9a-fA-F]{64}$/.test(raw)) setInviteKey(raw as Hex);
-  }, [id]);
+    if (role === "landlord" && lease?.status !== 0 && landlordAddress && inviteSigner && inviteSigner !== zeroAddress) {
+      void forgetInviteBackup({ leaseId: id, landlord: landlordAddress, inviteSigner });
+    }
+  }, [id, role, landlordAddress, inviteSigner, lease?.status]);
 
   useEffect(() => {
     if (!lease || !data) return;
@@ -139,7 +139,7 @@ export function LeaseRoom({ id }: { id: string }) {
   }, [leaseId, lease?.status, data?.now]);
 
   useEffect(() => {
-    if (!lease || !party || !wallet.address || session.address !== wallet.address) {
+    if (!lease || !party || !session.signedIn) {
       setTerms(null);
       setDocumentState("idle");
       return;
@@ -154,7 +154,7 @@ export function LeaseRoom({ id }: { id: string }) {
       setDocumentState("idle");
     }).catch(() => { if (active) setDocumentState("missing"); });
     return () => { active = false; };
-  }, [id, party, session.address, wallet.address, lease?.termsHash]);
+  }, [id, party, session.signedIn, wallet.address, lease?.termsHash]);
 
   async function run(label: string, task: () => Promise<unknown>) {
     if (!signer) { setError("Connect your wallet first."); return; }
@@ -175,7 +175,7 @@ export function LeaseRoom({ id }: { id: string }) {
     setBusy("Creating a read-only share link…");
     setError(null);
     try {
-      if (session.address !== wallet.address) await session.signIn();
+      if (!session.signedIn) await session.signIn();
       const result = await createShare(id);
       rememberShare({ ...result, leaseId: id });
       setShare(result);
@@ -215,7 +215,7 @@ export function LeaseRoom({ id }: { id: string }) {
   const canRelease = lease.status === 2 && extra !== null && !proposalOpen && data.now > claimDeadline;
   const canFinalizeSilent = lease.status === 2 && extra !== null && extra.proposal !== null && data.now > BigInt(extra.proposal[2]);
   const canFinalizeTimeout = lease.status === 3 && extra !== null && extra.dispute !== null && data.now > BigInt(extra.dispute[1]);
-  const inviteLink = inviteKey ? `${typeof window === "undefined" ? "" : window.location.origin}/invite/${id}#${inviteKey}` : null;
+  const canInvite = lease.status === 0 && role === "landlord" && lease.inviteSigner !== zeroAddress;
 
   const paidCount = data.periods.filter((period) => period.state === "paid").length;
   const nextPeriod = data.periods.find((period) => period.state === "due" || period.state === "overdue") ?? null;
@@ -244,6 +244,7 @@ export function LeaseRoom({ id }: { id: string }) {
       </header>
 
       {error && <div className="error-box" role="alert" style={{ marginTop: "var(--space-4)" }}><p>{error}</p></div>}
+      {party && session.error && <div className="error-box" role="alert" style={{ marginTop: "var(--space-4)" }}>{session.error}</div>}
 
       <div className="stat-strip" style={{ marginTop: "var(--space-5)" }}>
         <div className="stat"><span className="stat-label">Monthly rent</span><span className="stat-value">{formatTusd8(lease.rent)}</span></div>
@@ -281,10 +282,17 @@ export function LeaseRoom({ id }: { id: string }) {
                   <Link className="button secondary" href={`/app/leases/${id}/pay?topup=1`}>Top up reserve</Link>
                 )}
                 {role === "landlord" && lease.status === 0 && (
-                  <button className="button secondary" disabled={Boolean(busy)}
-                    onClick={() => { if (window.confirm("Cancel this unaccepted lease? The invitation will stop working.")) void run("Cancelling the lease…", () => cancelLease(leaseId, signer!)); }}>
-                    Cancel lease
-                  </button>
+                  <>
+                    {canInvite && <button type="button" className="button" onClick={() => {
+                      const panel = document.getElementById("invitation");
+                      panel?.scrollIntoView({ block: "start" });
+                      panel?.focus({ preventScroll: true });
+                    }}>Get invitation</button>}
+                    <button className="button secondary" disabled={Boolean(busy)}
+                      onClick={() => { if (window.confirm("Cancel this unaccepted lease? The invitation will stop working.")) void run("Cancelling the lease…", () => cancelLease(leaseId, signer!)); }}>
+                      Cancel lease
+                    </button>
+                  </>
                 )}
                 {role === "landlord" && lease.status === 1 && (cureExpired || arrears) && (
                   <button className="button danger" disabled={Boolean(busy)}
@@ -484,25 +492,25 @@ export function LeaseRoom({ id }: { id: string }) {
             )}
           </section>
 
-          {lease.status === 0 && role === "landlord" && (
-            <section className="rail-card" aria-labelledby="invite-heading">
+          {canInvite && (
+            <section id="invitation" tabIndex={-1} className="rail-card" aria-labelledby="invite-heading">
               <h2 id="invite-heading">Invitation</h2>
-              {inviteLink ? (
-                <>
-                  <div className="field">
-                    <label htmlFor="room-invite">Invitation link</label>
-                    <input id="room-invite" className="mono small" readOnly value={inviteLink} onFocus={(event) => event.currentTarget.select()} />
-                  </div>
-                  <div className="row"><CopyButton value={inviteLink} label="Copy link" /></div>
-                  <div style={{ justifySelf: "center" }}><QrCode value={inviteLink} size={180} /></div>
-                  <p className="tiny muted">The key is in the link after the #. It is never sent to the server.</p>
-                </>
+              {session.signedIn ? (
+                <LeaseInvitation key={`${id}:${lease.landlord}:${lease.inviteSigner}`} leaseId={id} landlord={lease.landlord} inviteSigner={lease.inviteSigner} />
               ) : (
-                <p className="small muted">
-                  The invitation key was shown when this lease was created. It is not stored on the server. If the link is
-                  lost, cancel the lease and create a new one.
-                </p>
+                <>
+                  <p className="small muted">Sign in with the landlord wallet to copy the invitation saved in this browser.</p>
+                  <div className="row"><button type="button" className="button secondary small" disabled={session.loading || session.signingIn} onClick={() => void session.signIn().catch(() => undefined)}>{session.signingIn ? "Signing in…" : session.loading ? "Checking sign-in…" : "Sign in"}</button></div>
+                </>
               )}
+            </section>
+          )}
+
+          {role === "landlord" && (
+            <section className="rail-card" aria-labelledby="share-lease-heading">
+              <h2 id="share-lease-heading">Share the lease page</h2>
+              <p className="small muted">This link shares the public on-chain record. It doesn’t let anyone accept the lease or read the private agreement.</p>
+              <div className="row"><CopyButton value={`${window.location.origin}/app/leases/${id}`} label="Copy lease page link" /></div>
             </section>
           )}
 

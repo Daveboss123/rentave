@@ -42,7 +42,7 @@ export async function issueChallenge(request: Request, context: Context, now = D
     uri: context.config.origin, version: "1", nonce: challengeId, issuedAt: new Date(now), expirationTime: new Date(expiresAt),
     statement: "Sign in to Rentave. This does not send a payment." });
   await context.controls.set(challengeKey(challengeId), { address: wallet, message, expiresAt } satisfies Challenge, CHALLENGE_MS);
-  return json({ challengeId, message, expiresAt });
+  return json({ challengeId, message, expiresAt, origin: context.config.origin });
 }
 
 export async function verifyChallenge(request: Request, context: Context, now = Date.now()) {

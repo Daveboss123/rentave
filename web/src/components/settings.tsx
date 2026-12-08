@@ -105,8 +105,8 @@ export function Settings() {
           <section className="step-block" aria-labelledby="session-heading">
             <div className="aside-head">
               <h2 id="session-heading">Sign-in session</h2>
-              <StatusChip tone={session.address ? "paid" : "neutral"}>
-                {session.loading ? "Checking…" : session.address ? "Signed in" : "Not signed in"}
+              <StatusChip tone={session.signedIn ? "paid" : "neutral"}>
+                {session.loading ? "Checking…" : session.signingIn ? "Signing in…" : session.signedIn ? "Signed in" : "No session for this wallet"}
               </StatusChip>
             </div>
             <p className="lede">
@@ -117,15 +117,14 @@ export function Settings() {
               <div className="ledger-row"><span className="label">Status</span><span className="value">{session.loading ? "Checking…" : session.address ? `Signed in as ${shortAddress(session.address)}` : "Not signed in"}</span></div>
             </div>
             <div className="wizard-foot">
-              {session.address ? (
-                <button className="button secondary" onClick={() => void session.signOut()}>Sign out</button>
-              ) : (
-                <button className="button" disabled={!wallet.address} onClick={() => void session.signIn().catch(() => undefined)}>Sign in with this wallet</button>
+              {(!session.address || (wallet.address && !session.signedIn)) && (
+                <button className="button" disabled={!wallet.address || session.loading || session.signingIn} onClick={() => void session.signIn().catch(() => undefined)}>{session.signingIn ? "Signing in…" : "Sign in with this wallet"}</button>
               )}
+              {session.address && <button className="button secondary" disabled={session.signingIn} onClick={() => void session.signOut()}>Sign out</button>}
               <span className="foot-hint">No transaction and no gas. The signature only proves the wallet to the server.</span>
             </div>
-            {session.address && wallet.address && session.address.toLowerCase() !== wallet.address.toLowerCase() && (
-              <div className="notice warn"><p>The session belongs to a different wallet. Sign out, then sign in with the wallet you are using.</p></div>
+            {session.address && wallet.address && !session.signedIn && (
+              <div className="notice warn"><p>The session belongs to a different wallet. Sign in with the connected wallet to replace it.</p></div>
             )}
             {session.error && <div className="error-box" role="alert">{session.error}</div>}
           </section>
