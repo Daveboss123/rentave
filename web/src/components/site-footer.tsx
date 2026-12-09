@@ -21,7 +21,7 @@ export function SiteFooter() {
             <Link href="/#landlords">For landlords</Link>
             <Link href="/#tenants">For tenants</Link>
             <Link href="/app">Open the app</Link>
-            <Link href="/demo">Recorded demo</Link>
+            <Link href="/app#try-demo">Try the demo in the app</Link>
           </div>
 
           <div className="footer-col">

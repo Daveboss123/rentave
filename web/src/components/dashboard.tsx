@@ -16,8 +16,6 @@ import { UiIcon } from "./ui-icon";
 type Row = { id: bigint; lease: Lease; periods: PeriodView[]; action: NextAction; role: Role };
 type State = { loading: boolean; error: string | null; rows: Row[]; now: bigint; balance: bigint | null };
 
-const roleLabel = (role: Role) => (role === "landlord" ? "Landlord" : role === "tenant" ? "Tenant" : "Observer");
-
 function rank(row: Row) {
   if (row.action.tone === "late") return 0;
   if (row.action.tone === "due") return 1;
@@ -31,27 +29,39 @@ export function Dashboard() {
   if (!wallet.address) {
     return (
       <div className="shell app-page dashboard">
-        <DashboardHeading />
-        <section className="dashboard-connect" aria-labelledby="connect-heading">
-          <div className="dashboard-connect-copy">
-            <span className="dashboard-icon"><UiIcon name="wallet" /></span>
-            <h2 id="connect-heading">Connect your wallet</h2>
-            <p>Use a browser wallet to find the leases you’ve joined or created. You won’t need a gas token to sign lease actions.</p>
-            <button className="button gold" onClick={() => void wallet.connect()} disabled={wallet.busy}>
-              {wallet.busy ? "Connecting…" : "Connect wallet"} <UiIcon name="arrowRight" size={16} />
-            </button>
-            {wallet.error && <div className="error-box" role="alert">{wallet.error}</div>}
-            <small>Aevum Testnet · Test tokens only</small>
+        <header className="dashboard-heading">
+          <div>
+            <h1>Get started with Rentave</h1>
+            <p>Set up a lease as a landlord or open one as a tenant.</p>
           </div>
-          <div className="dashboard-demo">
-            <LeasePlan className="dashboard-plan" />
-            <div className="dashboard-demo-content">
-              <span className="network-label"><i aria-hidden="true" /> Recorded testnet demo</span>
-              <h2>A lease in Lagos</h2>
-              <p>Follow Chidi and Amaka through rent, a reserve claim and move-out. No wallet needed.</p>
-              <Link className="button on-dark secondary" href="/demo"><UiIcon name="play" size={16} /> Watch the demo</Link>
-            </div>
+        </header>
+
+        <TryDemoEntry />
+
+        <div className="dashboard-roles">
+          <section className="dashboard-role" aria-labelledby="landlord-entry">
+            <span className="dashboard-icon"><UiIcon name="home" /></span>
+            <h2 id="landlord-entry">I’m a landlord</h2>
+            <p>Set the rent and reserve, then send your tenant a private invitation.</p>
+            <Link className="button" href="/app/leases/new">Create a lease <UiIcon name="arrowRight" size={16} /></Link>
+          </section>
+          <section className="dashboard-role" data-party="tenant" aria-labelledby="tenant-entry">
+            <span className="dashboard-icon"><UiIcon name="document" /></span>
+            <h2 id="tenant-entry">I’m a tenant</h2>
+            <p>Open your landlord’s invitation to check the terms and what’s due before you sign.</p>
+            <Link className="button secondary" href="/app/join">Open an invitation <UiIcon name="arrowRight" size={16} /></Link>
+          </section>
+        </div>
+
+        <section className="dashboard-resume" aria-labelledby="connect-heading">
+          <div>
+            <h2 id="connect-heading">Already have a lease?</h2>
+            <p>Connect the wallet you used to see your leases as a landlord or tenant.</p>
           </div>
+          <button type="button" className="button secondary" onClick={() => void wallet.connect()} disabled={wallet.busy}>
+            <UiIcon name="wallet" size={16} /> {wallet.busy ? "Connecting…" : "Connect wallet"}
+          </button>
+          {wallet.error && <div className="error-box" role="alert">{wallet.error}</div>}
         </section>
       </div>
     );
@@ -110,7 +120,7 @@ function ConnectedDashboard({ address }: { address: Address }) {
 
   return (
     <div className="shell app-page dashboard">
-      <DashboardHeading connected />
+      <DashboardHeading />
 
       <div className="dash-meta">
         <span><UiIcon name="wallet" size={16} /> <span className="mono">{shortAddress(address)}</span></span>
@@ -158,7 +168,7 @@ function ConnectedDashboard({ address }: { address: Address }) {
           <span className="dashboard-icon"><UiIcon name="document" /></span>
           <h2 id="empty-heading">No leases for this wallet yet</h2>
           <p>Create a lease as a landlord, or open the invitation your landlord sent you.</p>
-          <Link className="button secondary" href="/demo">See a completed lease <UiIcon name="arrowUpRight" size={16} /></Link>
+          <Link className="button secondary" href="/app/join">Open an invitation <UiIcon name="arrowRight" size={16} /></Link>
         </section>
       )}
 
@@ -179,7 +189,7 @@ function ConnectedDashboard({ address }: { address: Address }) {
                   <div className="queue-top">
                     <h3 className="queue-title"><Link href={`/app/leases/${id}`}>Lease RA-{id.toString().padStart(4, "0")}</Link></h3>
                     <StatusChip tone={statusTone(lease)}>{statusLabel(lease)}</StatusChip>
-                    <span className="badge">{roleLabel(role)}</span>
+                    <span className="badge">{role === "observer" ? "Observer" : `You’re the ${role}`}</span>
                   </div>
                   <p className="queue-action"><span className="queue-label">{action.label}</span>{action.title}</p>
                   <p className="queue-desc">{action.description}</p>
@@ -201,18 +211,36 @@ function ConnectedDashboard({ address }: { address: Address }) {
           </div>
         </section>
       )}
+
+      <TryDemoEntry />
     </div>
   );
 }
 
-function DashboardHeading({ connected }: { connected?: boolean }) {
+function DashboardHeading() {
   return (
     <header className="dashboard-heading">
       <div>
         <h1>Your leases</h1>
-        <p>Track rent, reserves and what needs your attention next.</p>
+        <p>Each lease shows whether you’re its landlord or tenant. One wallet can be both on different leases.</p>
       </div>
-      {connected && <Link className="button gold" href="/app/leases/new"><UiIcon name="plus" size={16} /> New lease</Link>}
+      <nav className="dashboard-entry-actions" aria-label="Start a lease">
+        <Link className="button secondary" href="/app/join">Open an invitation</Link>
+        <Link className="button gold" href="/app/leases/new"><UiIcon name="plus" size={16} /> New lease</Link>
+      </nav>
     </header>
+  );
+}
+
+function TryDemoEntry() {
+  return (
+    <section className="dashboard-demo" id="try-demo" aria-labelledby="try-demo-heading">
+      <LeasePlan className="dashboard-plan" />
+      <div className="dashboard-demo-content">
+        <h2 id="try-demo-heading">Try both sides of a lease</h2>
+        <p>Follow real Testnet transactions from first rent to move-out. About a minute, no wallet needed.</p>
+      </div>
+      <Link className="button gold" href="/app/demo">Try demo <UiIcon name="arrowRight" size={16} /></Link>
+    </section>
   );
 }

@@ -4,9 +4,9 @@
 
 Rentave helps landlords and tenants agree to monthly rent, keep the reserve out of either party’s wallet, and see where every payment went.
 
-**[Open the live app](https://rentave-app.vercel.app/app) and connect your wallet on Aevum Testnet.** No local setup needed.
+**[Open the live app](https://rentave-app.vercel.app/app).** Choose **I’m a landlord** to create a lease or **I’m a tenant** to open an invitation. Use an Aevum Testnet wallet to sign. No local setup needed.
 
-Just want to see how it works? [Watch the verified replay](https://rentave-app.vercel.app/demo) without a wallet, or [check the on-chain receipts](ONCHAIN-EVIDENCE.md).
+Just looking? Choose **Try demo** in the app to step through both roles in a real testnet lease. The walkthrough needs no wallet and sends no new transactions. [Full recorded replay](https://rentave-app.vercel.app/demo) · [On-chain receipts](ONCHAIN-EVIDENCE.md)
 
 Built for **QDay Aevum Builder Challenge #1**. Test tokens only. Not audited.
 

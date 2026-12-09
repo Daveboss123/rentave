@@ -66,7 +66,7 @@ function LeaseShowcase() {
       </div>
       <figcaption>
         <span><i aria-hidden="true" /> Illustrative naira prices</span>
-        <Link href="/demo">Watch the tUSD8 demo <UiIcon name="arrowUpRight" size={16} /></Link>
+        <Link href="/app#try-demo">Explore in the app <UiIcon name="arrowUpRight" size={16} /></Link>
       </figcaption>
     </figure>
   );
@@ -82,7 +82,7 @@ export default function Home() {
           <p>Rent goes straight to the landlord. The reserve stays in a shared vault, with rules and receipts both sides can check.</p>
           <div className="landing-actions">
             <Link className="button gold" href="/app">Open the app <UiIcon name="arrowRight" /></Link>
-            <Link className="button secondary" href="/demo"><UiIcon name="play" size={16} /> Watch the demo</Link>
+            <Link className="button secondary" href="/docs"><UiIcon name="document" size={16} /> View docs</Link>
           </div>
           <small>Payments use test tUSD8, not naira. Not audited.</small>
         </div>
@@ -138,7 +138,7 @@ export default function Home() {
             <p className="landing-overline">For tenants</p>
             <h3>Know where your reserve goes</h3>
             <p>Review the terms before you sign. See exactly what’s held, top up after a claim, and review any deductions before the reserve settles.</p>
-            <Link className="text-action" href="/demo">Watch the tenant sign <UiIcon name="arrowRight" size={16} /></Link>
+            <Link className="text-action" href="/app/join">Open a lease invitation <UiIcon name="arrowRight" size={16} /></Link>
           </article>
         </div>
       </section>
@@ -163,7 +163,7 @@ export default function Home() {
           <div className="landing-section-head">
             <h2 id="evidence-heading">A rental record both sides can verify</h2>
             <p className="landing-lede">Payments, reserve changes and settlement leave on-chain receipts. A hash lets you check the agreement hasn’t changed, not whether a damage claim is true.</p>
-            <Link className="text-action" href="/demo">Follow the recorded lease <UiIcon name="arrowRight" size={16} /></Link>
+            <Link className="text-action" href="/app#try-demo">Try the lease walkthrough in the app <UiIcon name="arrowRight" size={16} /></Link>
           </div>
           <article className="landing-receipt">
             <div className="landing-receipt-top"><span className="landing-icon"><UiIcon name="receipt" /></span><span className="status" data-tone="paid">Confirmed on testnet</span></div>
@@ -202,7 +202,7 @@ export default function Home() {
       <section className="shell-wide landing-closing" aria-labelledby="closing-heading">
         <LeasePlan className="closing-plan" />
         <div><h2 id="closing-heading">See a lease all the way through</h2><p>Follow Chidi and Amaka from the first payment to the final reserve split. No wallet needed.</p></div>
-        <Link className="button gold" href="/demo">Watch the recorded demo <UiIcon name="arrowRight" /></Link>
+        <Link className="button gold" href="/app#try-demo">Open the app to try the demo <UiIcon name="arrowRight" /></Link>
       </section>
     </div>
   );

@@ -41,8 +41,7 @@ export function AppNav() {
           );
         })}
         <p className="workspace-nav-label workspace-resources">Resources</p>
-        <Link href="/demo" className="workspace-demo-link"><UiIcon name="play" /> Recorded demo</Link>
-        <Link href="/docs"><UiIcon name="document" /> Docs</Link>
+         <Link href="/app/demo" className="workspace-demo-link" aria-current={pathname === "/app/demo" ? "page" : undefined} data-active={pathname === "/app/demo"}><UiIcon name="play" /> Try demo</Link>
         <span className="workspace-mobile-note" title="Aevum Testnet. Test tokens only.">Testnet</span>
       </nav>
       <div className="workspace-sidebar-bottom">

@@ -10,8 +10,6 @@ const LINKS = [
   { href: "/#how", label: "How it works" },
   { href: "/#landlords", label: "For landlords" },
   { href: "/#tenants", label: "For tenants" },
-  { href: "/demo", label: "Demo" },
-  { href: "/docs", label: "Docs" },
 ];
 
 export function SiteHeader() {

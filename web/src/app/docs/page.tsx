@@ -20,7 +20,7 @@ export default function DocsPage() {
           <h1 className="page-title">How Rentave works</h1>
         </div>
         <div className="page-head-actions">
-          <Link className="button secondary small" href="/demo">Recorded demo</Link>
+          <Link className="button secondary small" href="/app#try-demo">Try demo in the app</Link>
           <Link className="button small" href="/app">Open the app</Link>
         </div>
       </header>
@@ -117,7 +117,7 @@ export default function DocsPage() {
             <div id="wallet-signing" className="stack">
               <h3>What wallet sign-in does</h3>
               <p className="small muted">Sign-in asks for a message that proves you control the connected wallet. It names this site and Aevum Testnet (44005). It does not send a transaction, approve a token, or move funds. Paying test tUSD8 requires a separate signature for the specific amount.</p>
-              <p className="small muted">Rentave never asks for your recovery phrase or wallet private key. If your wallet displays a security warning, cancel the request. You can <Link href="/demo">watch the recorded replay without a wallet</Link>.</p>
+               <p className="small muted">Rentave never asks for your recovery phrase or wallet private key. If your wallet displays a security warning, cancel the request. You can <Link href="/app#try-demo">try the guided demo without a wallet</Link>.</p>
             </div>
             <ul className="docs-list">
               <li>Rent, reserves and settlements use tUSD8 on Aevum Testnet. Naira prices on the homepage are illustrative; Rentave does not convert currencies or transfer naira.</li>
@@ -186,7 +186,7 @@ export default function DocsPage() {
 
           <div className="wizard-foot">
             <Link className="button" href="/app">Open the app</Link>
-            <Link className="button secondary" href="/demo">See the recorded run</Link>
+            <Link className="button secondary" href="/app#try-demo">Try the lease walkthrough</Link>
             <span className="foot-hint">Testnet software, not audited. Test tokens only.</span>
           </div>
         </div>
