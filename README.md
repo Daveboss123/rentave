@@ -24,9 +24,14 @@ A year of rent upfront is a lot to ask of someone who’s trying to move in. But
 
 *This is [lease RA-0001](https://rentave-app.vercel.app/app/leases/1), the completed Lagos testnet run. The replay uses 0.10 tUSD8 rent and a 0.20 tUSD8 reserve, with links to all 11 recorded transactions. It does not send new payments.*
 
-## Aevum deployment
+## How Rentave uses Aevum
 
-Rentave settles in **tUSD8 on Aevum Testnet (44005)**. For supported actions, users sign with their wallet and the app’s relayer pays the network fee.
+- **tUSD8 moves the money.** First rent, monthly payments, reserve top-ups and move-out settlements all use the test stablecoin on **Aevum Testnet (44005)**.
+- **The LeaseVault contract enforces the agreement.** It keeps the reserve separate from rent, tracks which periods are paid, and applies the agreed rules for missed payments and move-out.
+- **Wallet signatures replace personal gas payments.** Tenants sign an exact tUSD8 payment authorisation (**EIP-3009**). Supported lease actions, including creation and move-out, are signed and sent through the **ERC-2771** forwarder. Rentave’s relayer submits the transactions and pays the network fee in test tQDAY.
+- **Aevum RPC and Explorer provide the receipts.** Starter-kit helpers supply chain configuration and signing data. Rentave reads lease state and transaction events over HTTPS and links to the actual Explorer receipts. The contracts target Shanghai, and the relay sends legacy transactions.
+
+### Deployed contracts
 
 | Contract | Aevum Testnet address |
 | --- | --- |

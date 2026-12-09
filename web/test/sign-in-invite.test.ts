@@ -21,6 +21,10 @@ test("a lowercase wallet address still matches the verified, checksummed cookie 
     const response = await issueChallenge(new Request(`${origin}/api/auth/nonce?address=${address}`), context);
     const challenge = await response.json();
     assert.equal(challenge.origin, origin);
+    assert.match(challenge.message, /^rentave\.example wants you to sign in with your Ethereum account:/);
+    assert.match(challenge.message, /\nURI: https:\/\/rentave\.example\n/);
+    assert.match(challenge.message, /\nChain ID: 44005\n/);
+    assert.match(challenge.message, /This does not send a payment\./);
     const signature = await account.signMessage({ message: challenge.message });
     const verified = await verifyChallenge(new Request(`${origin}/api/auth/verify`, {
       method: "POST", headers: { origin, "content-type": "application/json" },

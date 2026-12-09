@@ -114,6 +114,11 @@ export default function DocsPage() {
             <div className="notice warn">
               <p><strong>Not audited.</strong> This is testnet software written for a builder challenge. Do not use it with real money.</p>
             </div>
+            <div id="wallet-signing" className="stack">
+              <h3>What wallet sign-in does</h3>
+              <p className="small muted">Sign-in asks for a message that proves you control the connected wallet. It names this site and Aevum Testnet (44005). It does not send a transaction, approve a token, or move funds. Paying test tUSD8 requires a separate signature for the specific amount.</p>
+              <p className="small muted">Rentave never asks for your recovery phrase or wallet private key. If your wallet displays a security warning, cancel the request. You can <Link href="/demo">watch the recorded replay without a wallet</Link>.</p>
+            </div>
             <ul className="docs-list">
               <li>Rent, reserves and settlements use tUSD8 on Aevum Testnet. Naira prices on the homepage are illustrative; Rentave does not convert currencies or transfer naira.</li>
               <li>The reserve is a predefined buffer against a missed month, not insurance; it cannot guarantee every unpaid month is recovered.</li>

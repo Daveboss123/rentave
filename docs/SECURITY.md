@@ -6,6 +6,12 @@ The target security model is in [the spec](SPEC.md#20-security-and-threat-model)
 
 The landlord’s browser keeps an AES-GCM encrypted invitation backup in IndexedDB, with a non-exportable browser key. The lease room only offers it for a still-proposed lease when the connected landlord is signed in. It does not sync across devices or protect against a compromised browser. If no full link or backup survives, the signer fixed on-chain cannot be replaced: cancel the unused lease and create a new one.
 
+## Wallet sign-in
+
+The app uses a Sign-In with Ethereum message for the configured app origin and Aevum Testnet. The challenge has a single-use nonce and expires after five minutes; the server verifies the wallet signature before issuing a session cookie. This is separate from test tUSD8 payment authorisation and does not move funds or grant allowances. Rentave never asks people to enter a recovery phrase or wallet private key.
+
+If a wallet shows a security warning, cancel the request rather than ignoring it. The [read-only testnet replay](https://rentave-app.vercel.app/demo) requires no wallet. See the [release manifest](https://rentave-app.vercel.app/api/release) for the current web commit and contract addresses.
+
 ## Contract limits
 
 - The fixed payout and only trusted forwarder are set at lease creation and vault deployment, respectively. There is no owner, upgrade, pause, payout-edit or token-rescue function. Direct transfers to the vault are not credited to a lease and cannot be recovered by this contract.

@@ -12,8 +12,7 @@ main:has(.workspace) + .site-footer { display: none; }
 body:has(.workspace) > .skip-link { display: none; }
 .workspace > .skip-link { position: fixed; }
 .workspace-brand, .workspace-header {
-  position: sticky;
-  top: 0;
+  position: relative;
   z-index: var(--z-header);
   display: flex;
   align-items: center;
@@ -62,17 +61,23 @@ body:has(.workspace) > .skip-link { display: none; }
 .wallet-popover > p { padding: 8px; line-height: 1.45; }
 .workspace-sidebar {
   grid-area: sidebar;
-  position: sticky;
-  top: var(--workspace-header-height);
-  height: calc(100svh - var(--workspace-header-height));
-  min-height: 0;
-  overflow-y: auto;
   display: flex;
   flex-direction: column;
   padding: 24px 16px 16px;
   gap: 24px;
   background: var(--paper);
   border-right: 1px solid var(--rule);
+}
+/* The workspace chrome follows normal page flow in mobile wallet browsers. */
+@media (min-width: 961px) and (hover: hover) and (pointer: fine) {
+  .workspace-brand, .workspace-header { position: sticky; top: 0; }
+  .workspace-sidebar {
+    position: sticky;
+    top: var(--workspace-header-height);
+    height: calc(100svh - var(--workspace-header-height));
+    min-height: 0;
+    overflow-y: auto;
+  }
 }
 .workspace-nav { display: grid; gap: 4px; }
 .workspace-nav-label { margin: 0 12px 4px; font-size: var(--text-xs); color: var(--ink-3); font-weight: 600; }
@@ -264,7 +269,7 @@ body:has(.workspace) > .skip-link { display: none; }
   .workspace-brand { border-right: 0; padding-inline: 16px 8px; }
   .workspace-brand .brand-logo img { width: 104px; }
   .workspace-header { padding-inline: 8px 16px; }
-  .workspace-sidebar { position: static; height: auto; border-right: 0; border-bottom: 1px solid var(--rule); padding: 8px 16px; }
+  .workspace-sidebar { border-right: 0; border-bottom: 1px solid var(--rule); padding: 8px 16px; }
   .workspace-nav { display: flex; flex-wrap: wrap; gap: 4px; }
   .workspace-nav-label, .workspace-sidebar-bottom, .workspace-nav .workspace-demo-link { display: none; }
   .workspace-nav a { min-height: 44px; }

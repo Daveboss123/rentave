@@ -165,11 +165,14 @@ p { margin: 0; }
 /* Header                                                             */
 /* ------------------------------------------------------------------ */
 .site-header {
-  position: sticky;
-  top: 0;
+  position: relative;
   z-index: var(--z-header);
   background: var(--paper-raised);
   border-bottom: 1px solid var(--rule-soft);
+}
+/* Keep the header in flow on phones and touch WebViews, whose browser chrome can move while scrolling. */
+@media (min-width: 961px) and (hover: hover) and (pointer: fine) {
+  .site-header { position: sticky; top: 0; }
 }
 .header-inner {
   min-height: 72px;

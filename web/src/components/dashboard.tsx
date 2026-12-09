@@ -124,7 +124,7 @@ function ConnectedDashboard({ address }: { address: Address }) {
       {!session.signedIn && !session.loading && (
         <div className="notice dashboard-session">
           <UiIcon name="lock" />
-          <p><strong>Sign in to save documents</strong> You can view leases without signing in. A wallet signature lets you save lease documents and share a rent record.</p>
+          <p><strong>Sign in to save documents</strong> You can view leases without signing in. This sign-in does not move funds. <Link href="/docs#wallet-signing">What you’ll sign</Link>.</p>
           <button className="button secondary small" disabled={session.signingIn} onClick={() => void session.signIn().catch(() => undefined)}>{session.signingIn ? "Signing in…" : "Sign in"}</button>
         </div>
       )}
