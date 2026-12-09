@@ -90,7 +90,7 @@ export function SharedRecord({ token }: { token: string }) {
   const { lease, periods, events, onTime, late, covered } = record;
   const paid = periods.filter((period) => period.state === "paid").length;
   const end = BigInt(lease.start) + BigInt(lease.period) * BigInt(lease.numPeriods);
-  const depositReturned = lease.status === 4 && BigInt(lease.reserveHeld) === 0n;
+  const reserveSettled = lease.status === 4 && BigInt(lease.reserveHeld) === 0n;
 
   return (
     <div className="stack-lg">
@@ -117,7 +117,7 @@ export function SharedRecord({ token }: { token: string }) {
           <div className="ledger-row"><span className="label">Paid periods</span><span className="value">{paid}</span></div>
           <div className="ledger-row"><span className="label">Paid late</span><span className="value">{late}</span></div>
           <div className="ledger-row"><span className="label">Covered by reserve</span><span className="value">{covered}</span></div>
-          <div className="ledger-row"><span className="label">Reserve returned in full</span><span className="value">{depositReturned ? "Yes" : "Not yet"}</span></div>
+          <div className="ledger-row"><span className="label">Reserve settlement</span><span className="value">{reserveSettled ? "Settled" : "Not settled"}</span></div>
         </div>
       </div>
 
