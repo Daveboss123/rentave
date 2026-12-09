@@ -2,6 +2,13 @@
 
 **Status:** working testnet app and verified replay; not yet submitted. The raw replay capture is evidence footage, **not** the required final submission video.
 
+## Verified release and raw footage
+
+- Replay capture revision: [`650b72201a9c204d86a414603cd373ce0d3f75f4`](https://github.com/Daveboss123/rentave/tree/650b72201a9c204d86a414603cd373ce0d3f75f4), as returned by the production release manifest at capture. Check the manifest for the current web SHA; subsequent polish makes short lease windows readable without changing the recorded transactions. Contracts remain pinned to `d7699f80e5a278f2432a09f82a9545e832c27c9b` on chain `44005`.
+- Verification: **48 local Foundry tests, 6 Aevum-token fork tests, 17 web tests, workspace type checking, production build, Shanghai bytecode scan and ABI comparison** passed. Production evidence access returned `401` signed out. Evidence API tests use a local store and controlled lease state. A mocked mobile-browser run also confirmed that a failed upload stops before signing or reaching the relay. Neither check used production wallet signatures.
+- Browser check at 390 px: landing, replay, dashboard, Settings, docs, closed lease and final settlement receipt; 11 recorded steps with 11 receipt links, no horizontal overflow or console errors in the passing check. The screenshot in the README shows the actual closed lease.
+- Raw replay: captured the public production page silently at **1600 × 900**, all 11 steps, about **24 seconds**, with the final settlement visible. The footage has no narration, staging of wallet approvals, or final edit. It has been handed to the owner separately, not uploaded as the submission video.
+
 ## Owner checklist
 
 - [x] Public [source repository](https://github.com/Daveboss123/rentave), [live app](https://rentave-app.vercel.app), and [read-only verified replay](https://rentave-app.vercel.app/demo).

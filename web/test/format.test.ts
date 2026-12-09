@@ -1,10 +1,17 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { formatNaira, formatTusd8, formatTusd8Input, parseTusd8 } from "../src/lib/format";
+import { formatDuration, formatNaira, formatTusd8, formatTusd8Input, parseTusd8 } from "../src/lib/format";
 
 test("naira examples show whole naira with a local currency symbol", () => {
   assert.equal(formatNaira(400_000n), "₦400,000");
   assert.equal(formatNaira(1_200_000n), "₦1,200,000");
+});
+
+test("short test periods and normal lease windows display without fractional days", () => {
+  assert.equal(formatDuration(30), "30 seconds");
+  assert.equal(formatDuration(120), "2 minutes");
+  assert.equal(formatDuration(90), "1 minute 30 seconds");
+  assert.equal(formatDuration(14 * 86_400), "14 days");
 });
 
 test("tUSD8 labels retain the exact base-unit amount without a dollar sign", () => {

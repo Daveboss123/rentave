@@ -45,8 +45,17 @@ export function timeLeft(deadline: bigint | number, now: bigint | number) {
   if (seconds < 86_400) return `${Math.ceil(seconds / 3600)} hours left`;
   return `${Math.ceil(seconds / 86_400)} days left`;
 }
-export function days(seconds: number) {
-  return seconds / 86_400;
+export function formatDuration(seconds: number) {
+  if (!Number.isSafeInteger(seconds) || seconds < 0) return "—";
+  if (!seconds) return "0 seconds";
+  const parts: string[] = [];
+  for (const [size, unit] of [[86_400, "day"], [3_600, "hour"], [60, "minute"], [1, "second"]] as const) {
+    if (seconds < size) continue;
+    const count = Math.floor(seconds / size);
+    seconds %= size;
+    parts.push(`${count} ${unit}${count === 1 ? "" : "s"}`);
+  }
+  return parts.join(" ");
 }
 
 /** Parse a tUSD8 amount into six-decimal base units without floating point. */

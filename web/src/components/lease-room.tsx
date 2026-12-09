@@ -9,13 +9,13 @@ import {
 } from "@/lib/actions";
 import { createShare, getDocument } from "@/lib/api";
 import { readActivity, readChecklistHash, readDispute, readProposal, type FeedEvent } from "@/lib/chain";
-import { formatDate, formatDateTime, formatTusd8, shortAddress } from "@/lib/format";
+import { formatDate, formatDateTime, formatDuration, formatTusd8, shortAddress } from "@/lib/format";
 import { forgetInviteBackup } from "@/lib/invite-backup";
 import { nextAction, roleOf, statusLabel, statusTone } from "@/lib/lease-view";
 import { leaseEndAt } from "@/lib/lease-schedule";
 import { rememberShare } from "@/lib/shares";
 import { useSession } from "@/lib/session";
-import { parseTerms, termsHash, type LeaseTerms } from "@/lib/terms";
+import { parseTerms, PERIOD_SECONDS, termsHash, type LeaseTerms } from "@/lib/terms";
 import { useLeaseData } from "@/lib/use-lease";
 import { useWallet } from "@/lib/wallet";
 import { CopyButton } from "./copy-button";
@@ -224,6 +224,7 @@ export function LeaseRoom({ id }: { id: string }) {
   const canFinalizeTimeout = lease.status === 3 && extra !== null && extra.dispute !== null && data.now > BigInt(extra.dispute[1]);
   const canInvite = lease.status === 0 && role === "landlord" && lease.inviteSigner !== zeroAddress;
   const end = leaseEndAt(lease);
+  const rentLabel = lease.period === PERIOD_SECONDS ? "Monthly rent" : "Rent per period";
 
   const paidCount = data.periods.filter((period) => period.state === "paid").length;
   const nextPeriod = data.periods.find((period) => period.state === "due" || period.state === "overdue") ?? null;
@@ -257,7 +258,7 @@ export function LeaseRoom({ id }: { id: string }) {
       {cancelledHere && <div className="success-box lease-feedback" role="status">Cancellation confirmed. No money moved. <Link href={`/app/receipts/${cancelledHere.hash}`}>View receipt</Link></div>}
 
       <div className="stat-strip" style={{ marginTop: "var(--space-5)" }}>
-        <div className="stat"><span className="stat-label">Monthly rent</span><span className="stat-value">{formatTusd8(lease.rent)}</span></div>
+        <div className="stat"><span className="stat-label">{rentLabel}</span><span className="stat-value">{formatTusd8(lease.rent)}</span></div>
         <div className="stat"><span className="stat-label">Reserve held</span><span className="stat-value">{formatTusd8(lease.reserveHeld)}</span><span className="stat-sub">Target: {formatTusd8(lease.reserveTarget)}</span></div>
         <div className="stat"><span className="stat-label">Periods paid</span><span className="stat-value">{paidCount} / {lease.numPeriods}</span></div>
         <div className="stat"><span className="stat-label">Next</span><span className="stat-value">{nextPeriod ? `P${nextPeriod.period + 1}` : "None due"}</span></div>
@@ -449,17 +450,18 @@ export function LeaseRoom({ id }: { id: string }) {
           <section className="rail-card" aria-labelledby="details-heading">
             <h2 id="details-heading">Lease details</h2>
             <div className="ledger">
-              <div className="ledger-row"><span className="label">Monthly rent</span><span className="value">{formatTusd8(lease.rent)}</span></div>
+              <div className="ledger-row"><span className="label">{rentLabel}</span><span className="value">{formatTusd8(lease.rent)}</span></div>
               <div className="ledger-row"><span className="label">Reserve held</span><span className="value">{formatTusd8(lease.reserveHeld)}</span></div>
               <div className="ledger-row"><span className="label">Reserve target</span><span className="value">{formatTusd8(lease.reserveTarget)}</span></div>
               <div className="ledger-row"><span className="label">Periods</span><span className="value">{lease.numPeriods}</span></div>
+              <div className="ledger-row"><span className="label">Period length</span><span className="value">{formatDuration(lease.period)}</span></div>
               <div className="ledger-row"><span className="label">Started</span><span className="value">{lease.start ? formatDate(lease.start) : "Not yet"}</span></div>
               <div className="ledger-row"><span className="label">Ends</span><span className="value">{end ? formatDate(end) : "—"}</span></div>
-              <div className="ledger-row"><span className="label">Grace</span><span className="value">{lease.grace / 86_400} days</span></div>
-              <div className="ledger-row"><span className="label">Cure window</span><span className="value">{lease.cureWindow / 86_400} days</span></div>
-              <div className="ledger-row"><span className="label">Claim window</span><span className="value">{lease.claimWindow / 86_400} days</span></div>
-              <div className="ledger-row"><span className="label">Response window</span><span className="value">{lease.responseWindow / 86_400} days</span></div>
-              <div className="ledger-row"><span className="label">Dispute timeout</span><span className="value">{lease.hardTimeout / 86_400} days</span></div>
+              <div className="ledger-row"><span className="label">Grace</span><span className="value">{formatDuration(lease.grace)}</span></div>
+              <div className="ledger-row"><span className="label">Cure window</span><span className="value">{formatDuration(lease.cureWindow)}</span></div>
+              <div className="ledger-row"><span className="label">Claim window</span><span className="value">{formatDuration(lease.claimWindow)}</span></div>
+              <div className="ledger-row"><span className="label">Response window</span><span className="value">{formatDuration(lease.responseWindow)}</span></div>
+              <div className="ledger-row"><span className="label">Dispute timeout</span><span className="value">{formatDuration(lease.hardTimeout)}</span></div>
               <div className="ledger-row"><span className="label">Payout</span><span className="value">{shortAddress(lease.payout)}</span></div>
             </div>
           </section>

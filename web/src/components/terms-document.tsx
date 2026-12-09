@@ -1,5 +1,5 @@
 import type { LeaseTerms } from "@/lib/terms";
-import { formatTusd8 } from "@/lib/format";
+import { formatDuration, formatTusd8 } from "@/lib/format";
 import { canonicalTerms, termsSummary } from "@/lib/terms";
 
 export function TermsDocument({ terms, verified = false, draft = false }: { terms: LeaseTerms; verified?: boolean; draft?: boolean }) {
@@ -39,11 +39,11 @@ export function TermsDocument({ terms, verified = false, draft = false }: { term
       <section className="doc-block">
         <h2>Timing</h2>
         <div className="ledger">
-          <div className="ledger-row"><span className="label">Grace after a due date</span><span className="value">{terms.money.graceSeconds / 86_400} days</span></div>
-          <div className="ledger-row"><span className="label">Top-up window after a reserve claim</span><span className="value">{terms.money.cureSeconds / 86_400} days</span></div>
-          <div className="ledger-row"><span className="label">Landlord claim window at move-out</span><span className="value">{terms.money.claimSeconds / 86_400} days</span></div>
-          <div className="ledger-row"><span className="label">Tenant response window</span><span className="value">{terms.money.responseSeconds / 86_400} days</span></div>
-          <div className="ledger-row"><span className="label">Dispute timeout, then an equal split</span><span className="value">{terms.money.hardTimeoutSeconds / 86_400} days</span></div>
+          <div className="ledger-row"><span className="label">Grace after a due date</span><span className="value">{formatDuration(terms.money.graceSeconds)}</span></div>
+          <div className="ledger-row"><span className="label">Top-up window after a reserve claim</span><span className="value">{formatDuration(terms.money.cureSeconds)}</span></div>
+          <div className="ledger-row"><span className="label">Landlord claim window at move-out</span><span className="value">{formatDuration(terms.money.claimSeconds)}</span></div>
+          <div className="ledger-row"><span className="label">Tenant response window</span><span className="value">{formatDuration(terms.money.responseSeconds)}</span></div>
+          <div className="ledger-row"><span className="label">Dispute timeout, then an equal split</span><span className="value">{formatDuration(terms.money.hardTimeoutSeconds)}</span></div>
         </div>
       </section>
 

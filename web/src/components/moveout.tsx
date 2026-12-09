@@ -11,7 +11,7 @@ import {
 import { saveEvidence } from "@/lib/api";
 import { readChecklistHash, readDispute, readProposal } from "@/lib/chain";
 import { MAX_EVIDENCE_ITEMS, type EvidenceDraft } from "@/lib/evidence";
-import { formatDate, formatDateTime, formatTusd8, formatTusd8Input, parseTusd8 } from "@/lib/format";
+import { formatDate, formatDateTime, formatDuration, formatTusd8, formatTusd8Input, parseTusd8 } from "@/lib/format";
 import { roleOf, statusLabel, statusTone } from "@/lib/lease-view";
 import { leaseEndAt } from "@/lib/lease-schedule";
 import { useSession } from "@/lib/session";
@@ -389,7 +389,7 @@ export function MoveOut({ id }: { id: string }) {
                 <h2 id="deductions-heading">Itemised deductions</h2>
                 <Countdown deadline={claimDeadline} now={data.now} prefix="Claim window" />
               </div>
-              <p className="lede">List only what is damaged, missing or unpaid. The reserve is {formatTusd8(lease.reserveHeld)}. The tenant has {lease.responseWindow / 86_400} days to respond.</p>
+               <p className="lede">List only what is damaged, missing or unpaid. The reserve is {formatTusd8(lease.reserveHeld)}. The tenant has {formatDuration(lease.responseWindow)} to respond.</p>
               <div className="stack" style={{ gap: 10 }}>
                 {items.map((item, index) => (
                   <div className="item-row" key={index}>
@@ -551,8 +551,8 @@ export function MoveOut({ id }: { id: string }) {
             <div className="ledger-row"><span className="label">Contested</span><span className="value">{formatTusd8(lease.contested)}</span></div>
             <div className="ledger-row"><span className="label">Move-out started</span><span className="value">{lease.moveOutAt ? formatDate(lease.moveOutAt) : "Not yet"}</span></div>
             <div className="ledger-row"><span className="label">Claim window ends</span><span className="value">{lease.moveOutAt ? formatDateTime(claimDeadline) : "—"}</span></div>
-            <div className="ledger-row"><span className="label">Response window</span><span className="value">{lease.responseWindow / 86_400} days</span></div>
-            <div className="ledger-row"><span className="label">Dispute timeout</span><span className="value">{lease.hardTimeout / 86_400} days</span></div>
+            <div className="ledger-row"><span className="label">Response window</span><span className="value">{formatDuration(lease.responseWindow)}</span></div>
+            <div className="ledger-row"><span className="label">Dispute timeout</span><span className="value">{formatDuration(lease.hardTimeout)}</span></div>
           </div>
           <p className="tiny muted">Testnet software, not audited. Test tokens only; no real money moves.</p>
         </aside>
