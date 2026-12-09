@@ -13,6 +13,8 @@ Built for Aevum Builder Challenge #1. **Test tokens only. Not audited.** No real
 - **Submission checklist:** [docs/SUBMISSION.md](docs/SUBMISSION.md)
 - **Implementation:** [Architecture](docs/ARCHITECTURE.md) · [Workflows](docs/WORKFLOWS.md) · [Security and limits](docs/SECURITY.md)
 
+![Rentave lease room showing the closed Aevum Testnet sample, paid and reserve-covered rent periods, and zero reserve remaining](docs/media/lease-room-ra-0001.webp)
+
 ## Why it matters
 
 Tenants are often asked for a year of rent up front and a deposit that is hard to trace at move-out. Rentave keeps the monthly payment predictable and puts the reserve in a small contract with readable rules, fixed deadlines and a public receipt for every movement.
