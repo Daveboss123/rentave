@@ -4,7 +4,9 @@
 
 Rentave helps landlords and tenants agree to monthly rent, keep the reserve out of either party’s wallet, and see where every payment went.
 
-**[Watch the verified replay (no wallet needed)](https://rentave-app.vercel.app/demo)** · [Open the testnet app](https://rentave-app.vercel.app/app) · [Check the on-chain receipts](ONCHAIN-EVIDENCE.md)
+**[Open the live app](https://rentave-app.vercel.app/app) and connect your wallet on Aevum Testnet.** No local setup needed.
+
+Just want to see how it works? [Watch the verified replay](https://rentave-app.vercel.app/demo) without a wallet, or [check the on-chain receipts](ONCHAIN-EVIDENCE.md).
 
 Built for **QDay Aevum Builder Challenge #1**. Test tokens only. Not audited.
 
@@ -22,23 +24,6 @@ A year of rent upfront is a lot to ask of someone who’s trying to move in. But
 
 *This is [lease RA-0001](https://rentave-app.vercel.app/app/leases/1), the completed Lagos testnet run. The replay uses 0.10 tUSD8 rent and a 0.20 tUSD8 reserve, with links to all 11 recorded transactions. It does not send new payments.*
 
-## Run it locally
-
-You’ll need Node.js 22+ and pnpm. The replay and public lease records don’t require a wallet or any private keys.
-
-```sh
-git clone --recurse-submodules https://github.com/Daveboss123/rentave.git
-cd rentave
-pnpm install --frozen-lockfile
-pnpm dev
-```
-
-Open [localhost:3000](http://localhost:3000). To send testnet actions from your local app, copy [`.env.example`](.env.example) to `web/.env.local` and configure a testnet relayer.
-
-### Build and test
-
-With GNU Make and Foundry installed, run `make check`. It checks the contracts, the Aevum tUSD8 fork, the web app, and the production build. No wallet or funds are needed.
-
 ## Aevum deployment
 
 Rentave settles in **tUSD8 on Aevum Testnet (44005)**. For supported actions, users sign with their wallet and the app’s relayer pays the network fee.
@@ -54,5 +39,25 @@ Rentave settles in **tUSD8 on Aevum Testnet (44005)**. For supported actions, us
 ## What it doesn’t do
 
 The reserve is a buffer, not insurance or guaranteed rent. You can check whether an evidence file has changed since it was recorded, but that doesn’t prove the damage happened. Private test evidence expires after 90 days; don’t upload real tenant data. Naira prices on the homepage are illustrations, not conversions or a way to pay in naira. See [Security and limits](docs/SECURITY.md).
+
+## Build and test
+
+<details>
+<summary>Optional developer setup — skip this if you’re using the live app</summary>
+
+To run the source locally, you’ll need Node.js 22+ and pnpm:
+
+```sh
+git clone --recurse-submodules https://github.com/Daveboss123/rentave.git
+cd rentave
+pnpm install --frozen-lockfile
+pnpm dev
+```
+
+Open [localhost:3000](http://localhost:3000). To send testnet actions from your local app, copy [`.env.example`](.env.example) to `web/.env.local` and configure a testnet relayer.
+
+With GNU Make and Foundry installed, run `make check` to test the contracts and web app, including the Aevum tUSD8 fork and production build. No wallet or funds are needed to run these checks.
+
+</details>
 
 Based on the **Aevum Starter Kit** (MIT, PQA Labs). See [NOTICE.md](NOTICE.md) for credits and licences.
