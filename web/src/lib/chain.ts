@@ -1,5 +1,8 @@
 import { createPublicClient, http, parseEventLogs, type Address, type Hash } from "viem";
 import { aevumDeployment, aevumTestnet, erc20Abi, leaseVaultAbi, TUSD8_ADDRESS } from "@aevum-kit/aevum";
+import { leaseHasStarted, rentSchedule, type PeriodView } from "./lease-schedule";
+
+export type { PeriodView } from "./lease-schedule";
 
 export const deployment = aevumDeployment;
 export const token = TUSD8_ADDRESS;
@@ -14,27 +17,13 @@ export async function readLease(id: bigint) {
   return publicClient.readContract({ address: deployment.vault.address, abi: leaseVaultAbi, functionName: "getLease", args: [id] });
 }
 
-export type PeriodView = { period: number; state: "paid" | "covered" | "overdue" | "due" | "upcoming"; due: bigint };
 export async function readPeriods(id: bigint, lease: Lease, now: bigint): Promise<PeriodView[]> {
+  if (!leaseHasStarted(lease)) return rentSchedule(lease, now);
   const [paid, covered] = await Promise.all([
     publicClient.readContract({ address: deployment.vault.address, abi: leaseVaultAbi, functionName: "paidBitmap", args: [id] }),
     publicClient.readContract({ address: deployment.vault.address, abi: leaseVaultAbi, functionName: "coveredBitmap", args: [id] }),
   ]);
-  const started = lease.status !== 0 && lease.status !== 5;
-  const periods: PeriodView[] = [];
-  for (let period = 0; period < lease.numPeriods; period++) {
-    const bit = 1n << BigInt(period);
-    const due = started
-      ? await publicClient.readContract({ address: deployment.vault.address, abi: leaseVaultAbi, functionName: "dueAt", args: [id, period] })
-      : 0n;
-    const state: PeriodView["state"] = (paid & bit) !== 0n ? "paid"
-      : (covered & bit) !== 0n ? "covered"
-      : !started ? "upcoming"
-      : now >= due + BigInt(lease.grace) ? "overdue"
-      : now >= due ? "due" : "upcoming";
-    periods.push({ period, state, due });
-  }
-  return periods;
+  return rentSchedule(lease, now, paid, covered);
 }
 
 export async function readLeaseIds(address: Address) {
@@ -52,10 +41,6 @@ export async function readTokenBalance(address: Address) {
 export async function readChainTime() {
   const block = await publicClient.getBlock({ blockTag: "latest" });
   return { now: block.timestamp, block: block.number };
-}
-
-export async function readLeaseEnd(id: bigint) {
-  return publicClient.readContract({ address: deployment.vault.address, abi: leaseVaultAbi, functionName: "leaseEndAt", args: [id] });
 }
 
 export async function readNextDue(id: bigint) {
@@ -84,10 +69,13 @@ export type FeedEvent = {
   args: Record<string, unknown>;
 };
 export async function readEvents(leaseId: string): Promise<FeedEvent[]> {
-  const response = await fetch(`/api/events?leaseId=${encodeURIComponent(leaseId)}&limit=120`, { cache: "no-store" });
+  return (await readActivity(leaseId)).events;
+}
+
+export async function readActivity(leaseId: string, scope?: "recent" | "full"): Promise<{ events: FeedEvent[]; partial?: boolean }> {
+  const response = await fetch(`/api/events?leaseId=${encodeURIComponent(leaseId)}&limit=120${scope ? `&scope=${scope}` : ""}`, { cache: "no-store" });
   if (!response.ok) throw new Error("The activity feed is unavailable.");
-  const body = await response.json() as { events: FeedEvent[] };
-  return body.events;
+  return response.json() as Promise<{ events: FeedEvent[]; partial?: boolean }>;
 }
 
 export async function readReceipt(hash: Hash) {

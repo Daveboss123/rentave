@@ -8,9 +8,10 @@ import {
   acceptDeductions, confirmSplit, counterDeductions, finalizeSilent, finalizeTimeout, proposeDeductions,
   proposeSplit, releaseIfLandlordSilent, startMoveOut,
 } from "@/lib/actions";
-import { readChecklistHash, readDispute, readLeaseEnd, readProposal } from "@/lib/chain";
+import { readChecklistHash, readDispute, readProposal } from "@/lib/chain";
 import { formatDate, formatDateTime, formatTusd8, formatTusd8Input, parseTusd8 } from "@/lib/format";
 import { roleOf, statusLabel, statusTone } from "@/lib/lease-view";
+import { leaseEndAt } from "@/lib/lease-schedule";
 import {
   checklistHash, deductionsHash, deductionsTotal, emptyChecklist, findList, saveList,
   type ChecklistEntry, type DeductionItem,
@@ -21,7 +22,6 @@ import { CopyButton } from "./copy-button";
 import { Countdown, ErrorBlock, LoadingBlock, StatusChip } from "./lease-parts";
 
 type Extra = {
-  end: bigint;
   checklist: Hex;
   proposal: readonly [bigint, Hex, number] | null;
   dispute: readonly [bigint, number, bigint, Address, Hex] | null;
@@ -40,7 +40,7 @@ function checklistText(entries: ChecklistEntry[]) {
 export function MoveOut({ id }: { id: string }) {
   const wallet = useWallet();
   const leaseId = /^[1-9]\d{0,17}$/.test(id) ? BigInt(id) : null;
-  const { data, loading, error: loadError, reload } = useLeaseData(leaseId, { events: false });
+  const { data, loading, error: loadError, reload } = useLeaseData(leaseId);
   const [extra, setExtra] = useState<Extra | null>(null);
   const [checklist, setChecklist] = useState<ChecklistEntry[]>(emptyChecklist);
   const [items, setItems] = useState<DeductionItem[]>([{ label: "", amountBaseUnits: "", note: "" }]);
@@ -60,14 +60,13 @@ export function MoveOut({ id }: { id: string }) {
     if (!lease || !leaseId) return;
     let active = true;
     void (async () => {
-      const [end, checklistRecord, proposal, dispute] = await Promise.all([
-        readLeaseEnd(leaseId),
+      const [checklistRecord, proposal, dispute] = await Promise.all([
         readChecklistHash(leaseId),
         readProposal(leaseId),
         readDispute(leaseId),
       ]);
       if (!active) return;
-      setExtra({ end, checklist: checklistRecord, proposal, dispute });
+      setExtra({ checklist: checklistRecord, proposal, dispute });
     })().catch(() => undefined);
     return () => { active = false; };
   }, [leaseId, lease?.status, data?.now, lease]);
@@ -79,7 +78,7 @@ export function MoveOut({ id }: { id: string }) {
   const savedProposalList = findList(id, proposalHash);
   const checklistRecorded = Boolean(extra && extra.checklist !== ZERO_HASH);
   const claimDeadline = lease ? BigInt(lease.moveOutAt) + BigInt(lease.claimWindow) : 0n;
-  const end = extra?.end ?? 0n;
+  const end = lease ? leaseEndAt(lease) : 0n;
 
   const total = useMemo(() => {
     try { return deductionsTotal(items.map((item) => ({ ...item, amountBaseUnits: String(parseTusd8(item.amountBaseUnits || "0")) }))); }

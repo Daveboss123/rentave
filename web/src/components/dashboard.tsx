@@ -1,10 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import type { Address } from "viem";
 import { readChainTime, readLease, readLeaseIds, readPeriods, readTokenBalance, type Lease, type PeriodView } from "@/lib/chain";
 import { formatDate, formatTusd8, shortAddress } from "@/lib/format";
 import { nextAction, roleOf, statusLabel, statusTone, type NextAction, type Role } from "@/lib/lease-view";
+import { chainErrorMessage } from "@/lib/use-lease";
 import { useSession } from "@/lib/session";
 import { useWallet } from "@/lib/wallet";
 import { LeasePlan } from "./lease-plan";
@@ -26,39 +28,6 @@ function rank(row: Row) {
 
 export function Dashboard() {
   const wallet = useWallet();
-  const session = useSession();
-  const [state, setState] = useState<State>({ loading: false, error: null, rows: [], now: 0n, balance: null });
-
-  const load = useCallback(async () => {
-    if (!wallet.address) { setState({ loading: false, error: null, rows: [], now: 0n, balance: null }); return; }
-    setState((current) => ({ ...current, loading: true, error: null }));
-    try {
-      const [{ now }, balance, ids] = await Promise.all([readChainTime(), readTokenBalance(wallet.address), readLeaseIds(wallet.address)]);
-      const rows = await Promise.all(ids.map(async (id) => {
-        const lease = await readLease(id);
-        const periods = await readPeriods(id, lease, now);
-        const role = roleOf(lease, wallet.address);
-        return { id, lease, periods, role, action: nextAction(lease, id, role, periods, now) };
-      }));
-      setState({ loading: false, error: null, rows, now, balance });
-    } catch (cause) {
-      setState((current) => ({ ...current, loading: false, error: cause instanceof Error ? cause.message : "The leases could not be loaded." }));
-    }
-  }, [wallet.address]);
-
-  useEffect(() => { void load(); }, [load]);
-  useEffect(() => {
-    if (!wallet.address) return;
-    const timer = setInterval(() => void load(), 25_000);
-    return () => clearInterval(timer);
-  }, [load, wallet.address]);
-
-  useEffect(() => {
-    const refresh = () => void load();
-    window.addEventListener("focus", refresh);
-    return () => window.removeEventListener("focus", refresh);
-  }, [load]);
-
   if (!wallet.address) {
     return (
       <div className="shell app-page dashboard">
@@ -87,8 +56,49 @@ export function Dashboard() {
       </div>
     );
   }
+  return <ConnectedDashboard key={wallet.address.toLowerCase()} address={wallet.address} />;
+}
 
-  const rows = [...state.rows].sort((a, b) => rank(a) - rank(b) || a.lease.status - b.lease.status);
+function ConnectedDashboard({ address }: { address: Address }) {
+  const session = useSession();
+  const [state, setState] = useState<State>({ loading: true, error: null, rows: [], now: 0n, balance: null });
+  const [showCancelled, setShowCancelled] = useState(false);
+  const inFlight = useRef(false);
+  const balanceRequest = useRef(0);
+
+  const load = useCallback(async () => {
+    if (inFlight.current) return;
+    inFlight.current = true;
+    setState((current) => ({ ...current, loading: true, error: null }));
+    const balanceAttempt = ++balanceRequest.current;
+    void readTokenBalance(address).then((balance) => {
+      if (balanceAttempt === balanceRequest.current) setState((current) => ({ ...current, balance }));
+    }).catch(() => undefined);
+    try {
+      const [{ now }, ids] = await Promise.all([readChainTime(), readLeaseIds(address)]);
+      const rows = await Promise.all(ids.map(async (id) => {
+        const lease = await readLease(id);
+        const periods = await readPeriods(id, lease, now);
+        const role = roleOf(lease, address);
+        return { id, lease, periods, role, action: nextAction(lease, id, role, periods, now) };
+      }));
+      setState((current) => ({ ...current, loading: false, error: null, rows, now }));
+    } catch (cause) {
+      setState((current) => ({ ...current, loading: false, error: chainErrorMessage(cause) }));
+    } finally { inFlight.current = false; }
+  }, [address]);
+
+  useEffect(() => {
+    const refresh = () => void load();
+    refresh();
+    const timer = setInterval(refresh, 25_000);
+    window.addEventListener("focus", refresh);
+    return () => { clearInterval(timer); window.removeEventListener("focus", refresh); };
+  }, [load]);
+
+  const cancelledCount = state.rows.filter((row) => row.lease.status === 5).length;
+  const rows = state.rows.filter((row) => showCancelled || row.lease.status !== 5)
+    .sort((a, b) => rank(a) - rank(b) || a.lease.status - b.lease.status);
   const active = state.rows.filter((row) => row.lease.status === 1);
   const monthly = active.reduce((total, row) => total + BigInt(row.lease.rent), 0n);
   const held = active.reduce((total, row) => total + BigInt(row.lease.reserveHeld), 0n);
@@ -103,7 +113,7 @@ export function Dashboard() {
       <DashboardHeading connected />
 
       <div className="dash-meta">
-        <span><UiIcon name="wallet" size={16} /> <span className="mono">{shortAddress(wallet.address)}</span></span>
+        <span><UiIcon name="wallet" size={16} /> <span className="mono">{shortAddress(address)}</span></span>
         <span>Balance <strong>{state.balance !== null ? formatTusd8(state.balance) : "—"}</strong></span>
         <span>{state.now ? `Chain time ${formatDate(state.now)}` : state.error ? "Chain unavailable" : "Reading Aevum…"}</span>
         <button className="button secondary small" onClick={() => void load()} disabled={state.loading}>
@@ -152,11 +162,15 @@ export function Dashboard() {
         </section>
       )}
 
-      {!!rows.length && (
+      {!!state.rows.length && (
         <section className="queue" aria-labelledby="queue-heading">
-          <div className="queue-panel-title"><h2 id="queue-heading">Lease activity</h2><span>{rows.length} {rows.length === 1 ? "lease" : "leases"}</span></div>
-          <div className="queue-head" aria-hidden="true"><span>Lease</span><span>Next action</span></div>
-          {rows.map(({ id, lease, periods, action, role }) => {
+          <div className="queue-panel-title">
+            <div><h2 id="queue-heading">Lease activity</h2><span>{rows.length} {rows.length === 1 ? "lease" : "leases"} shown</span></div>
+            {cancelledCount > 0 && <button className="button secondary small" type="button" aria-controls="lease-queue-rows" onClick={() => setShowCancelled((value) => !value)}>{showCancelled ? "Hide cancelled" : `Show cancelled (${cancelledCount})`}</button>}
+          </div>
+          <div id="lease-queue-rows">
+            {rows.length ? <div className="queue-head" aria-hidden="true"><span>Lease</span><span>Next action</span></div> : <p className="queue-empty small muted">Only cancelled leases remain. Show them to view their on-chain records.</p>}
+            {rows.map(({ id, lease, periods, action, role }) => {
             const paid = periods.filter((period) => period.state === "paid" || period.state === "covered").length;
             const settled = lease.status === 4 || lease.status === 5;
             return (
@@ -183,7 +197,8 @@ export function Dashboard() {
                 </div>
               </article>
             );
-          })}
+            })}
+          </div>
         </section>
       )}
     </div>

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import type { Address, Hex } from "viem";
-import { cancelLease, createLease } from "@/lib/actions";
+import { createLease } from "@/lib/actions";
 import { getInviteEnvelope, saveDocument } from "@/lib/api";
 import { readLease } from "@/lib/chain";
 import { formatTusd8, parseTusd8 } from "@/lib/format";
@@ -13,6 +13,7 @@ import { buildTerms, canonicalTerms, decryptDocument, encryptDocument, newInvite
 import { useWallet } from "@/lib/wallet";
 import { sameWalletAddress } from "@/lib/wallet-address";
 import { CopyButton } from "./copy-button";
+import { CancelLeaseControl } from "./cancel-lease-control";
 import { QrCode } from "./qr-code";
 import { TermsDocument } from "./terms-document";
 import { UiIcon } from "./ui-icon";
@@ -67,6 +68,7 @@ export function NewLeaseWizard() {
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [cancelReceipt, setCancelReceipt] = useState<Hex | null>(null);
   const [hydrated, setHydrated] = useState(false);
 
   useEffect(() => {
@@ -159,6 +161,7 @@ export function NewLeaseWizard() {
     if (!invite || !terms) { setError("Check the lease values before creating it."); return; }
     setError(null);
     setNotice(null);
+    setCancelReceipt(null);
     setBusy("Preparing your lease…");
     try {
       if (wallet.chainId !== 44005) await wallet.switchToAevum();
@@ -192,24 +195,7 @@ export function NewLeaseWizard() {
     }
   }
 
-  async function cancel() {
-    if (!created || !wallet.address) return;
-    if (!window.confirm("Cancel this unaccepted lease? The invitation will stop working.")) return;
-    setBusy("Cancelling the lease…");
-    setError(null);
-    try {
-      const signer = { address: wallet.address, signTypedData: wallet.signTypedData };
-      await cancelLease(created.leaseId, signer);
-      void forgetInviteBackup({ leaseId: created.leaseId.toString(), landlord: created.landlord, inviteSigner: created.inviteSigner });
-      setCreated(null);
-      setNotice("The lease was cancelled. No money moved.");
-      window.history.replaceState(null, "", "/app/leases/new");
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "The lease could not be cancelled.");
-    } finally { setBusy(null); }
-  }
-
-  if (created && session.signedIn && sameWalletAddress(created.landlord, wallet.address)) {
+  if (created && wallet.address && session.signedIn && sameWalletAddress(created.landlord, wallet.address)) {
     const invitePath = invitationPath(created.leaseId.toString(), created.key);
     const link = window.location.origin + invitePath;
     const roomPath = `/app/leases/${created.leaseId}${created.backedUp ? "" : `#lease=${created.leaseId}&key=${created.key}`}`;
@@ -257,9 +243,14 @@ export function NewLeaseWizard() {
             </div>
 
             <div className="wizard-foot">
-              <button className="button ghost small" onClick={() => void cancel()} disabled={Boolean(busy)}>
-                {busy ?? "Cancel this unaccepted lease"}
-              </button>
+              <CancelLeaseControl leaseId={created.leaseId} signer={{ address: wallet.address, signTypedData: wallet.signTypedData }} disabled={Boolean(busy)} small onConfirmed={(hash) => {
+                void forgetInviteBackup({ leaseId: created.leaseId.toString(), landlord: created.landlord, inviteSigner: created.inviteSigner });
+                setCreated(null);
+                setNotice(null);
+                setCancelReceipt(hash);
+                setStep(1);
+                window.history.replaceState(null, "", "/app/leases/new");
+              }} />
               <span className="foot-hint">No money has moved. A tenant must accept before anything is paid.</span>
             </div>
           </div>
@@ -293,6 +284,8 @@ export function NewLeaseWizard() {
           <Link className="button secondary small" href="/app">All leases</Link>
         </div>
       </header>
+
+      {cancelReceipt && <div className="success-box" role="status">Cancellation confirmed. No money moved. <Link href={`/app/receipts/${cancelReceipt}`}>View receipt</Link></div>}
 
       <nav aria-label="New lease steps">
         <ol className="stepper">

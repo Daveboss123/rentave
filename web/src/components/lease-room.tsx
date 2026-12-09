@@ -2,22 +2,24 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import type { Address, Hex } from "viem";
+import type { Address, Hash, Hex } from "viem";
 import { zeroAddress } from "viem";
 import {
-  cancelLease, claimMissedRent, finalizeSilent, finalizeTimeout, releaseIfLandlordSilent, terminateForDefault,
+  claimMissedRent, finalizeSilent, finalizeTimeout, releaseIfLandlordSilent, terminateForDefault,
 } from "@/lib/actions";
 import { createShare, getDocument } from "@/lib/api";
-import { readChecklistHash, readDispute, readLeaseEnd, readProposal } from "@/lib/chain";
+import { readActivity, readChecklistHash, readDispute, readProposal, type FeedEvent } from "@/lib/chain";
 import { formatDate, formatDateTime, formatTusd8, shortAddress } from "@/lib/format";
 import { forgetInviteBackup } from "@/lib/invite-backup";
 import { nextAction, roleOf, statusLabel, statusTone } from "@/lib/lease-view";
+import { leaseEndAt } from "@/lib/lease-schedule";
 import { rememberShare } from "@/lib/shares";
 import { useSession } from "@/lib/session";
 import { parseTerms, termsHash, type LeaseTerms } from "@/lib/terms";
 import { useLeaseData } from "@/lib/use-lease";
 import { useWallet } from "@/lib/wallet";
 import { CopyButton } from "./copy-button";
+import { CancelLeaseControl } from "./cancel-lease-control";
 import { LeaseInvitation } from "./lease-invitation";
 import {
   ActionCard, Countdown, ErrorBlock, LoadingBlock, PeriodRibbon, ReserveGauge, StatusChip,
@@ -25,7 +27,6 @@ import {
 import { TermsDocument } from "./terms-document";
 
 type Extra = {
-  end: bigint;
   checklist: Hex;
   proposal: readonly [bigint, Hex, number] | null;
   dispute: readonly [bigint, number, bigint, Address, Hex] | null;
@@ -108,11 +109,16 @@ export function LeaseRoom({ id }: { id: string }) {
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [share, setShare] = useState<{ token: string; path: string; expiresAt: number } | null>(null);
+  const [confirmedCancel, setConfirmedCancel] = useState<{ id: string; hash: Hash } | null>(null);
+  const [activityRevision, setActivityRevision] = useState(0);
 
-  const lease = data?.lease ?? null;
+  const cancelledHere = confirmedCancel?.id === id ? confirmedCancel : null;
+  const recordedLease = data?.lease ?? null;
+  const lease = recordedLease?.status === 0 && cancelledHere ? { ...recordedLease, status: 5 } : recordedLease;
   const role = lease ? roleOf(lease, wallet.address) : "observer";
   const action = lease && data ? nextAction(lease, leaseId!, role, data.periods, data.now) : null;
   const party = role !== "observer";
+  const visibleTerms = party && session.signedIn ? terms : null;
   const signer = wallet.address ? { address: wallet.address, signTypedData: wallet.signTypedData } : null;
 
   const landlordAddress = lease?.landlord;
@@ -124,16 +130,15 @@ export function LeaseRoom({ id }: { id: string }) {
   }, [id, role, landlordAddress, inviteSigner, lease?.status]);
 
   useEffect(() => {
-    if (!lease || !data) return;
+    if (!lease || !data || lease.status === 0 || lease.status === 5) { setExtra(null); return; }
     let active = true;
     void (async () => {
-      const [end, checklist, proposal, dispute] = await Promise.all([
-        readLeaseEnd(leaseId!),
-        readChecklistHash(leaseId!),
+      const [checklist, proposal, dispute] = await Promise.all([
+        lease.status === 1 ? Promise.resolve(`0x${"0".repeat(64)}` as Hex) : readChecklistHash(leaseId!),
         lease.status === 2 ? readProposal(leaseId!) : Promise.resolve(null),
         lease.status === 3 ? readDispute(leaseId!) : Promise.resolve(null),
       ]);
-      if (active) setExtra({ end, checklist, proposal, dispute });
+      if (active) setExtra({ checklist, proposal, dispute });
     })().catch(() => undefined);
     return () => { active = false; };
   }, [leaseId, lease?.status, data?.now]);
@@ -163,6 +168,7 @@ export function LeaseRoom({ id }: { id: string }) {
     try {
       await task();
       await reload();
+      setActivityRevision((count) => count + 1);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "That action did not complete.");
     } finally {
@@ -197,7 +203,7 @@ export function LeaseRoom({ id }: { id: string }) {
       </div>
     );
   }
-  if (loadError || !lease || !data) {
+  if (!lease || !data) {
     return (
       <div className="narrow stack" style={{ paddingTop: 48 }}>
         <ErrorBlock message={loadError ?? "That lease could not be read."} retry={() => void reload()} />
@@ -216,11 +222,12 @@ export function LeaseRoom({ id }: { id: string }) {
   const canFinalizeSilent = lease.status === 2 && extra !== null && extra.proposal !== null && data.now > BigInt(extra.proposal[2]);
   const canFinalizeTimeout = lease.status === 3 && extra !== null && extra.dispute !== null && data.now > BigInt(extra.dispute[1]);
   const canInvite = lease.status === 0 && role === "landlord" && lease.inviteSigner !== zeroAddress;
+  const end = leaseEndAt(lease);
 
   const paidCount = data.periods.filter((period) => period.state === "paid").length;
   const nextPeriod = data.periods.find((period) => period.state === "due" || period.state === "overdue") ?? null;
   const roleLabel = role === "landlord" ? "Landlord view" : role === "tenant" ? "Tenant view" : "Read-only view";
-  const title = terms ? `${terms.property.address}${terms.property.unit ? `, ${terms.property.unit}` : ""}` : `Lease RA-${id.padStart(4, "0")}`;
+  const title = visibleTerms ? `${visibleTerms.property.address}${visibleTerms.property.unit ? `, ${visibleTerms.property.unit}` : ""}` : `Lease RA-${id.padStart(4, "0")}`;
 
   return (
     <div className="shell lease-page">
@@ -245,6 +252,8 @@ export function LeaseRoom({ id }: { id: string }) {
 
       {error && <div className="error-box" role="alert" style={{ marginTop: "var(--space-4)" }}><p>{error}</p></div>}
       {party && session.error && <div className="error-box" role="alert" style={{ marginTop: "var(--space-4)" }}>{session.error}</div>}
+      {loadError && <div className="notice warn lease-feedback"><p>{loadError} Showing the last confirmed details.</p><button type="button" className="button secondary small" onClick={() => void reload()}>Refresh lease</button></div>}
+      {cancelledHere && <div className="success-box lease-feedback" role="status">Cancellation confirmed. No money moved. <Link href={`/app/receipts/${cancelledHere.hash}`}>View receipt</Link></div>}
 
       <div className="stat-strip" style={{ marginTop: "var(--space-5)" }}>
         <div className="stat"><span className="stat-label">Monthly rent</span><span className="stat-value">{formatTusd8(lease.rent)}</span></div>
@@ -257,7 +266,7 @@ export function LeaseRoom({ id }: { id: string }) {
         <div className="between">
           <div className="row" style={{ gap: "var(--space-3)" }}>
             <span className="kicker">Tenancy document</span>
-            {terms ? (
+            {visibleTerms ? (
               <span className="verified">Verified against the chain</span>
             ) : (
               <span className="tiny muted">
@@ -288,10 +297,11 @@ export function LeaseRoom({ id }: { id: string }) {
                       panel?.scrollIntoView({ block: "start" });
                       panel?.focus({ preventScroll: true });
                     }}>Get invitation</button>}
-                    <button className="button secondary" disabled={Boolean(busy)}
-                      onClick={() => { if (window.confirm("Cancel this unaccepted lease? The invitation will stop working.")) void run("Cancelling the lease…", () => cancelLease(leaseId, signer!)); }}>
-                      Cancel lease
-                    </button>
+                    <CancelLeaseControl key={id} leaseId={leaseId} signer={signer} disabled={Boolean(busy)} onConfirmed={(hash) => {
+                      setConfirmedCancel({ id, hash });
+                      setActivityRevision((count) => count + 1);
+                      void reload(true);
+                    }} />
                   </>
                 )}
                 {role === "landlord" && lease.status === 1 && (cureExpired || arrears) && (
@@ -300,7 +310,7 @@ export function LeaseRoom({ id }: { id: string }) {
                     End for default
                   </button>
                 )}
-                {role === "landlord" && lease.status === 1 && data.now >= (extra?.end ?? 0n) && (extra?.end ?? 0n) > 0n && (
+                {role === "landlord" && lease.status === 1 && end > 0n && data.now >= end && (
                   <Link className="button secondary" href={`/app/leases/${id}/moveout`}>Start move-out</Link>
                 )}
               </div>
@@ -431,28 +441,7 @@ export function LeaseRoom({ id }: { id: string }) {
             </section>
           )}
 
-          <section className="block" aria-labelledby="activity-heading">
-            <div className="block-head">
-              <h2 id="activity-heading">Activity</h2>
-              <span className="small muted">Every row has a receipt.</span>
-            </div>
-            {!data.events.length ? (
-              <div className="empty"><p>No activity yet. Events appear here as the lease moves.</p></div>
-            ) : (
-              <div className="event-list">
-                {data.events.map((event) => (
-                  <div className="event-row" key={`${event.txHash}-${event.logIndex}`}>
-                    <div className="stack" style={{ gap: 2 }}>
-                      <span className="event-title">{EVENT_TITLES[event.name] ?? event.name}</span>
-                      {describeEvent(event.name, event.args) && <span className="event-detail">{describeEvent(event.name, event.args)}</span>}
-                      <Link href={`/app/receipts/${event.txHash}`}>View receipt</Link>
-                    </div>
-                    <span className="event-meta">Block #{event.block}</span>
-                  </div>
-                ))}
-              </div>
-            )}
-          </section>
+          <LeaseActivity key={id} id={id} revision={activityRevision} />
         </div>
 
         <aside className="rail">
@@ -464,7 +453,7 @@ export function LeaseRoom({ id }: { id: string }) {
               <div className="ledger-row"><span className="label">Reserve target</span><span className="value">{formatTusd8(lease.reserveTarget)}</span></div>
               <div className="ledger-row"><span className="label">Periods</span><span className="value">{lease.numPeriods}</span></div>
               <div className="ledger-row"><span className="label">Started</span><span className="value">{lease.start ? formatDate(lease.start) : "Not yet"}</span></div>
-              <div className="ledger-row"><span className="label">Ends</span><span className="value">{extra?.end ? formatDate(extra.end) : "—"}</span></div>
+              <div className="ledger-row"><span className="label">Ends</span><span className="value">{end ? formatDate(end) : "—"}</span></div>
               <div className="ledger-row"><span className="label">Grace</span><span className="value">{lease.grace / 86_400} days</span></div>
               <div className="ledger-row"><span className="label">Cure window</span><span className="value">{lease.cureWindow / 86_400} days</span></div>
               <div className="ledger-row"><span className="label">Claim window</span><span className="value">{lease.claimWindow / 86_400} days</span></div>
@@ -484,10 +473,10 @@ export function LeaseRoom({ id }: { id: string }) {
             {documentState === "loading" && <p className="small muted">Checking the saved document…</p>}
             {documentState === "missing" && <p className="small muted">The plain-language document has not been saved yet. The on-chain terms hash is the source of truth.</p>}
             {documentState === "mismatch" && <div className="error-box" role="alert">The saved document does not match the on-chain terms hash. Do not rely on it.</div>}
-            {terms && (
+            {visibleTerms && (
               <details>
                 <summary className="small"><strong>Read the full terms</strong></summary>
-                <div style={{ marginTop: 14 }}><TermsDocument terms={terms} verified /></div>
+                <div style={{ marginTop: 14 }}><TermsDocument terms={visibleTerms} verified /></div>
               </details>
             )}
           </section>
@@ -543,5 +532,57 @@ export function LeaseRoom({ id }: { id: string }) {
         </aside>
       </div>
     </div>
+  );
+}
+
+function LeaseActivity({ id, revision }: { id: string; revision: number }) {
+  const [feed, setFeed] = useState<{ events: FeedEvent[]; partial?: boolean } | null>(null);
+  const [scope, setScope] = useState<"recent" | "full">("recent");
+  const [attempt, setAttempt] = useState(0);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    let inFlight = false;
+    async function load(showProgress: boolean) {
+      if (inFlight) return;
+      inFlight = true;
+      if (showProgress) { setLoading(true); setError(false); }
+      try {
+        const result = await readActivity(id, scope);
+        if (active) { setFeed(result); setError(false); }
+      } catch { if (active) setError(true); }
+      finally { inFlight = false; if (active) setLoading(false); }
+    }
+    void load(true);
+    const timer = scope === "recent" ? setInterval(() => void load(false), 45_000) : null;
+    return () => { active = false; if (timer) clearInterval(timer); };
+  }, [id, scope, revision, attempt]);
+
+  return (
+    <section className="block" aria-labelledby="activity-heading">
+      <div className="block-head"><h2 id="activity-heading">Activity</h2><span className="small muted">Every row has a receipt.</span></div>
+      {loading && <p className="small muted" role="status">{scope === "full" ? "Looking up older activity on Aevum…" : "Loading recent activity…"}</p>}
+      {error && <div className="between"><p className="small muted">Activity couldn’t be refreshed. Lease details are still available above.</p><button type="button" className="button secondary small" onClick={() => setAttempt((value) => value + 1)}>Retry activity</button></div>}
+      {feed?.events.length ? (
+        <div className="event-list">
+          {feed.events.map((event) => {
+            const detail = describeEvent(event.name, event.args);
+            return (
+              <div className="event-row" key={`${event.txHash}-${event.logIndex}`}>
+                <div className="stack" style={{ gap: 2 }}>
+                  <span className="event-title">{EVENT_TITLES[event.name] ?? event.name}</span>
+                  {detail && <span className="event-detail">{detail}</span>}
+                  <Link href={`/app/receipts/${event.txHash}`}>View receipt</Link>
+                </div>
+                <span className="event-meta">Block #{event.block}</span>
+              </div>
+            );
+          })}
+        </div>
+      ) : !loading && !error && <p className="small muted">{feed?.partial ? "No recent activity found." : "No activity yet."}</p>}
+      {feed?.partial && scope === "recent" && <div className="between"><p className="small muted">Older activity may not be indexed yet.</p><button type="button" className="button secondary small" onClick={() => setScope("full")}>Load older activity</button></div>}
+    </section>
   );
 }

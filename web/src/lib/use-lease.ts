@@ -1,12 +1,11 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { readChainTime, readEvents, readLease, readPeriods, type FeedEvent, type Lease, type PeriodView } from "./chain";
+import { readChainTime, readLease, readPeriods, type Lease, type PeriodView } from "./chain";
 
 export type LeaseData = {
   lease: Lease;
   periods: PeriodView[];
-  events: FeedEvent[];
   now: bigint;
 };
 
@@ -17,37 +16,36 @@ export function chainErrorMessage(error: unknown) {
   return "The lease could not be read from Aevum. Try again.";
 }
 
-export function useLeaseData(id: bigint | null, options: { events?: boolean } = {}) {
-  const [data, setData] = useState<LeaseData | null>(null);
+export function useLeaseData(id: bigint | null) {
+  const [snapshot, setSnapshot] = useState<{ id: bigint; data: LeaseData } | null>(null);
   const [loading, setLoading] = useState(Boolean(id));
   const [error, setError] = useState<string | null>(null);
-  const alive = useRef(true);
+  const revision = useRef(0);
+  const pending = useRef<bigint | null>(null);
 
   const load = useCallback(async (quiet = false) => {
-    if (id === null) { setLoading(false); setData(null); return; }
+    if (quiet && pending.current === id) return;
+    const attempt = ++revision.current;
+    if (id === null) { setLoading(false); setSnapshot(null); return; }
+    pending.current = id;
     if (!quiet) setLoading(true);
     try {
       const [{ now }, lease] = await Promise.all([readChainTime(), readLease(id)]);
       const periods = await readPeriods(id, lease, now);
-      let events: FeedEvent[] = [];
-      if (options.events !== false) {
-        events = await readEvents(String(id)).catch(() => []);
-      }
-      if (!alive.current) return;
-      setData({ lease, periods, events, now });
+      if (attempt !== revision.current) return;
+      setSnapshot({ id, data: { lease, periods, now } });
       setError(null);
     } catch (cause) {
-      if (!alive.current) return;
+      if (attempt !== revision.current) return;
       setError(chainErrorMessage(cause));
     } finally {
-      if (alive.current) setLoading(false);
+      if (attempt === revision.current) { pending.current = null; setLoading(false); }
     }
-  }, [id, options.events]);
+  }, [id]);
 
   useEffect(() => {
-    alive.current = true;
     void load();
-    return () => { alive.current = false; };
+    return () => { revision.current++; pending.current = null; };
   }, [load]);
 
   useEffect(() => {
@@ -56,5 +54,5 @@ export function useLeaseData(id: bigint | null, options: { events?: boolean } = 
     return () => clearInterval(timer);
   }, [id, load]);
 
-  return { data, loading, error, reload: () => load() };
+  return { data: snapshot?.id === id ? snapshot.data : null, loading, error, reload: load };
 }

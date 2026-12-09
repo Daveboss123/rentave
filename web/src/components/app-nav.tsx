@@ -2,6 +2,8 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useState } from "react";
+import { useSession } from "@/lib/session";
 import { UiIcon, type IconName } from "./ui-icon";
 
 const ITEMS: { href: string; label: string; icon: IconName; match: (path: string) => boolean }[] = [
@@ -17,6 +19,14 @@ const ITEMS: { href: string; label: string; icon: IconName; match: (path: string
 
 export function AppNav() {
   const pathname = usePathname() ?? "/app";
+  const session = useSession();
+  const [signingOut, setSigningOut] = useState(false);
+
+  async function signOut() {
+    setSigningOut(true);
+    try { await session.signOut(); }
+    finally { setSigningOut(false); }
+  }
 
   return (
     <aside className="workspace-sidebar">
@@ -35,7 +45,12 @@ export function AppNav() {
         <Link href="/docs"><UiIcon name="document" /> Docs</Link>
         <span className="workspace-mobile-note" title="Aevum Testnet. Test tokens only.">Testnet</span>
       </nav>
-      <div className="workspace-sidebar-foot"><i aria-hidden="true" /><div><strong>Aevum Testnet</strong><small>Test tokens only</small></div></div>
+      <div className="workspace-sidebar-bottom">
+        {session.address && <button type="button" className="workspace-sign-out" onClick={() => void signOut()} disabled={signingOut || session.signingIn}>
+          <UiIcon name="logOut" /> {signingOut ? "Signing out…" : "Sign out"}
+        </button>}
+        <div className="workspace-sidebar-foot"><i aria-hidden="true" /><div><strong>Aevum Testnet</strong><small>Test tokens only</small></div></div>
+      </div>
     </aside>
   );
 }

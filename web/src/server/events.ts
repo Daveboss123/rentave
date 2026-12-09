@@ -5,6 +5,14 @@ import type { Services } from "./services";
 import type { CachedEvent } from "./store";
 
 const CHUNK = 900n;
+const RECENT_BLOCKS = 2n * CHUNK;
+
+export function activityRange(deployBlock: bigint, cursor: bigint | null, latest: bigint, recent: boolean) {
+  const afterCache = cursor !== null && cursor >= deployBlock ? cursor + 1n : deployBlock;
+  const recentStart = latest - RECENT_BLOCKS + 1n;
+  const from = recent && recentStart > afterCache ? recentStart : afterCache;
+  return { from, partial: from > afterCache };
+}
 
 function jsonSafe(value: unknown): unknown {
   if (typeof value === "bigint") return value.toString();
@@ -62,13 +70,20 @@ export async function eventFeed(request: Request, context: Services) {
     ids = await leaseIdsFor(context, getAddress(rawAddress));
     if (!ids.length) return json({ events: [], source: "chain" });
   }
-  const cached = await context.store.events(ids, limit);
-  if (cached.length) return json({ events: cached, source: "cache" });
+  const scope = url.searchParams.get("scope");
+  const [cached, cursor] = await Promise.all([
+    context.store.events(ids, limit),
+    scope === "recent" || scope === "full" ? context.store.lastBlock() : Promise.resolve(null),
+  ]);
+  if (scope !== "recent" && scope !== "full" && cached.length) return json({ events: cached, source: "cache" });
   const latest = await context.client.getBlockNumber({ cacheTime: 0 });
-  const rebuilt = (await chainEvents(context, context.config.deployBlock, latest, new Set(ids)))
+  const { from, partial } = activityRange(context.config.deployBlock, cursor, latest, scope === "recent");
+  const fetched = await chainEvents(context, from, latest, new Set(ids));
+  const merged = new Map([...cached, ...fetched].map((event) => [`${event.txHash}:${event.logIndex}`, event]));
+  const rebuilt = [...merged.values()]
     .sort((a, b) => a.block === b.block ? b.logIndex - a.logIndex : BigInt(a.block) < BigInt(b.block) ? 1 : -1)
     .slice(0, limit);
-  return json({ events: rebuilt, source: "chain" });
+  return json({ events: rebuilt, source: "chain", partial });
 }
 
 export async function syncEvents(context: Services) {

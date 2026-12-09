@@ -29,9 +29,9 @@ export async function sendLegacy(
   requireApi(await services.controls.acquire(lockKey, owner, 45_000), 429, "RELAY_BUSY", "Another action is being submitted. Please retry.");
   try {
     const call = { account: account.address, to, data, value: 0n } as const;
-    await services.client.call(call);
     const [estimate, marketPrice, nonce] = await Promise.all([
-      services.client.estimateGas(call),
+      // Keep the explicit simulation ahead of the estimate so its revert data isn't lost.
+      services.client.call(call).then(() => services.client.estimateGas(call)),
       services.client.getGasPrice(),
       services.client.getTransactionCount({ address: account.address, blockTag: "pending" }),
     ]);

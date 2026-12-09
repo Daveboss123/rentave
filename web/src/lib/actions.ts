@@ -75,15 +75,22 @@ export async function topUpReserve(leaseId: bigint, amount: bigint, signer: Sign
   return { hash: receipt.transactionHash, label: "Reserve topped up", receipt };
 }
 
-export async function forwardAction(data: Hex, signer: Signer, gas = 700_000n): Promise<ChainAction> {
+async function submitForwardAction(data: Hex, signer: Signer, gas: bigint, onPhase?: (phase: "signing" | "submitting") => void) {
   const nonce = await publicClient.readContract({ address: deployment.forwarder.address, abi: leaseVaultForwarderAbi, functionName: "nonces", args: [signer.address] });
   const deadline = Math.floor(Date.now() / 1000) + 30 * 60;
   const request = { from: signer.address, to: deployment.vault.address, gas, nonce, deadline, data };
+  onPhase?.("signing");
   const signature = await signer.signTypedData(forwardRequestTypedData(44005, deployment.forwarder.address, request));
-  const result = await relayForward({
+  onPhase?.("submitting");
+  return relayForward({
     from: signer.address, to: deployment.vault.address, value: "0", gas: String(gas), deadline: String(deadline), data,
   }, signature);
+}
+
+export async function forwardAction(data: Hex, signer: Signer, gas = 700_000n): Promise<ChainAction> {
+  const result = await submitForwardAction(data, signer, gas);
   const receipt = await waitForReceipt(result.hash);
+  if (receipt.status !== "success") throw new Error("Aevum did not execute the action. Check the lease before trying again.");
   return { hash: receipt.transactionHash, label: "Action confirmed", receipt };
 }
 
@@ -109,8 +116,17 @@ export async function inviteSignature(leaseId: bigint, tenant: Address, inviteKe
   return privateKeyToAccount(inviteKey).signTypedData(inviteClaimTypedData(44005, deployment.vault.address, leaseId, tenant));
 }
 
-export async function cancelLease(leaseId: bigint, signer: Signer) {
-  return forwardAction(encodeFunctionData({ abi: leaseVaultAbi, functionName: "cancelLease", args: [leaseId] }), signer);
+export function submitLeaseCancellation(leaseId: bigint, signer: Signer, onPhase: (phase: "signing" | "submitting") => void) {
+  const data = encodeFunctionData({ abi: leaseVaultAbi, functionName: "cancelLease", args: [leaseId] });
+  return submitForwardAction(data, signer, 700_000n, onPhase);
+}
+
+export async function confirmLeaseCancellation(leaseId: bigint, hash: Hex) {
+  const receipt = await waitForReceipt(hash);
+  const events = parseEventLogs({ abi: leaseVaultAbi, eventName: "LeaseCancelled",
+    logs: receipt.logs.filter((log) => log.address.toLowerCase() === deployment.vault.address.toLowerCase()) });
+  const cancelled = receipt.status === "success" && events.some((event) => event.args.leaseId === leaseId);
+  return { hash: receipt.transactionHash, cancelled };
 }
 export async function claimMissedRent(leaseId: bigint, period: number, signer: Signer) {
   return forwardAction(encodeFunctionData({ abi: leaseVaultAbi, functionName: "claimMissedRent", args: [leaseId, period] }), signer);

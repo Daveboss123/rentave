@@ -11,6 +11,13 @@ import { useSession } from "@/lib/session";
 import { useWallet } from "@/lib/wallet";
 import { CopyButton } from "./copy-button";
 import { StatusChip } from "./lease-parts";
+import { UiIcon } from "./ui-icon";
+
+const contracts = [
+  { name: "Lease vault", description: "Holds reserves and applies the lease rules.", address: deployment.vault.address, copy: "Copy vault address" },
+  { name: "Trusted forwarder", description: "Submits signed lease actions on Aevum.", address: deployment.forwarder.address, copy: "Copy forwarder address" },
+  { name: "tUSD8", description: "The test token for rent and reserves.", address: token, copy: "Copy token address" },
+] as const;
 
 export function Settings() {
   const wallet = useWallet();
@@ -57,8 +64,8 @@ export function Settings() {
       {error && <div className="error-box" role="alert">{error}</div>}
       {notice && <div className="success-box" role="status">{notice}</div>}
 
-      <div className="wizard">
-        <div className="wizard-form">
+      <div className="settings-grid">
+        <div className="settings-column">
           <section className="step-block" aria-labelledby="wallet-heading">
             <div className="aside-head">
               <h2 id="wallet-heading">Wallet</h2>
@@ -84,7 +91,8 @@ export function Settings() {
                   {wallet.chainId !== 44005 && (
                     <button className="button" onClick={() => void wallet.switchToAevum().catch(() => undefined)}>Switch to Aevum</button>
                   )}
-                  <button className="button secondary" onClick={wallet.disconnect}>Disconnect</button>
+                  <button className="button secondary" disabled={wallet.busy} onClick={() => void wallet.switchAccount()}>{wallet.busy ? "Opening wallet…" : "Switch wallet"}</button>
+                  <button className="button secondary" disabled={wallet.busy || session.signingIn} onClick={() => { wallet.disconnect(); if (session.address) void session.signOut(); }}>Disconnect wallet</button>
                 </div>
                 <div className="notice">
                   <p>Need test tokens? In the QDay Discord, run <span className="mono">/faucet {wallet.address}</span>. It gives 1 tQDAY and 5 tUSD8 once per account and address.</p>
@@ -160,8 +168,8 @@ export function Settings() {
           </section>
         </div>
 
-        <aside className="wizard-aside">
-          <section className="stack" style={{ gap: 10 }} aria-labelledby="network-heading">
+        <aside className="settings-column" aria-label="Network and contracts">
+          <section className="step-block" aria-labelledby="network-heading">
             <div className="aside-head">
               <h2 id="network-heading">Network</h2>
               <StatusChip tone="accent">Testnet</StatusChip>
@@ -175,34 +183,28 @@ export function Settings() {
             <p className="tiny muted">Test tokens only. No real money moves.</p>
           </section>
 
-          <section className="stack" style={{ gap: 10 }} aria-labelledby="contracts-heading">
-            <div className="aside-head">
-              <h2 id="contracts-heading">Contracts</h2>
+          <section className="step-block" aria-labelledby="contracts-heading">
+            <h2 id="contracts-heading">Contracts</h2>
+            <p className="small muted">Verify the addresses on the Aevum Testnet explorer.</p>
+            <div className="settings-contracts">
+              {contracts.map(({name, description, address, copy}) => (
+                <article className="settings-contract" key={address}>
+                  <div><h3>{name}</h3><p className="small muted">{description}</p></div>
+                  <code className="mono tiny">{address}</code>
+                  <div className="row">
+                    <CopyButton value={address} label={copy} />
+                    <a className="button ghost small" href={`${links.explorer}/address/${address}`} target="_blank" rel="noreferrer" aria-label={`${name} on the explorer`}>Explorer <UiIcon name="arrowUpRight" size={14} /></a>
+                  </div>
+                </article>
+              ))}
             </div>
-            <div className="stack" style={{ gap: 12 }}>
-              <div className="stack" style={{ gap: 4 }}>
-                <span className="serial">LeaseVault</span>
-                <span className="mono tiny">{deployment.vault.address}</span>
-                <div className="row"><CopyButton value={deployment.vault.address} label="Copy vault address" /><a className="button ghost small" href={`${links.explorer}/address/${deployment.vault.address}`} target="_blank" rel="noreferrer">Explorer</a></div>
-              </div>
-              <div className="stack" style={{ gap: 4 }}>
-                <span className="serial">ERC2771Forwarder</span>
-                <span className="mono tiny">{deployment.forwarder.address}</span>
-                <div className="row"><CopyButton value={deployment.forwarder.address} label="Copy forwarder address" /><a className="button ghost small" href={`${links.explorer}/address/${deployment.forwarder.address}`} target="_blank" rel="noreferrer">Explorer</a></div>
-              </div>
-              <div className="stack" style={{ gap: 4 }}>
-                <span className="serial">tUSD8</span>
-                <span className="mono tiny">{token}</span>
-                <div className="row"><CopyButton value={token} label="Copy token address" /><a className="button ghost small" href={`${links.explorer}/address/${token}`} target="_blank" rel="noreferrer">Explorer</a></div>
-              </div>
-              <div className="ledger">
-                <div className="ledger-row"><span className="label">Deploy block</span><span className="value mono">{deployment.deployBlock.toString()}</span></div>
-                <div className="ledger-row"><span className="label">Source commit</span><span className="value mono tiny">{deployment.sourceCommit?.slice(0, 12) ?? "See repository"}</span></div>
-              </div>
+            <div className="ledger">
+              <div className="ledger-row"><span className="label">Deploy block</span><span className="value mono">{deployment.deployBlock.toString()}</span></div>
+              <div className="ledger-row"><span className="label">Source commit</span><span className="value mono tiny">{deployment.sourceCommit?.slice(0, 12) ?? "See repository"}</span></div>
             </div>
           </section>
 
-          <section className="stack" style={{ gap: 8 }}>
+          <section className="step-block">
             <h2>About this build</h2>
             <p className="small muted">
               Rentave is testnet software for the Aevum Builder Challenge. It is not audited. There are no admin keys, no

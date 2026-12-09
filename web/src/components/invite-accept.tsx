@@ -14,6 +14,7 @@ import { useWallet } from "@/lib/wallet";
 import { CopyButton } from "./copy-button";
 import { LoadingBlock } from "./lease-parts";
 import { TermsDocument } from "./terms-document";
+import { WalletButton } from "./wallet-button";
 
 type Phase = "loading" | "ready" | "settled" | "error";
 
@@ -26,7 +27,8 @@ export function InviteAccept({ id }: { id: string }) {
   const [lease, setLease] = useState<Lease | null>(null);
   const [terms, setTerms] = useState<LeaseTerms | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [balance, setBalance] = useState<bigint | null>(null);
+  const [funds, setFunds] = useState<{ account: string; balance: bigint | null } | null>(null);
+  const [balanceRefresh, setBalanceRefresh] = useState(0);
   const [busy, setBusy] = useState<string | null>(null);
   const [done, setDone] = useState<Hex | null>(null);
 
@@ -66,15 +68,27 @@ export function InviteAccept({ id }: { id: string }) {
   }, [id, leaseId]);
 
   useEffect(() => {
-    if (!wallet.address) { setBalance(null); return; }
-    readTokenBalance(wallet.address).then(setBalance).catch(() => setBalance(null));
-  }, [wallet.address]);
+    const account = wallet.address;
+    if (!account || wallet.chainId !== 44005) return;
+    let active = true;
+    readTokenBalance(account)
+      .then((balance) => { if (active) setFunds({ account, balance }); })
+      .catch(() => { if (active) setFunds({ account, balance: null }); });
+    return () => { active = false; };
+  }, [wallet.address, wallet.chainId, balanceRefresh]);
 
   const summary = terms ? termsSummary(terms) : null;
+  const currentFunds = funds?.account === wallet.address ? funds : null;
+  const balance = currentFunds?.balance ?? null;
   const short = balance !== null && summary !== null ? balance < summary.dueNow : false;
 
+  function refreshBalance() {
+    setFunds(null);
+    setBalanceRefresh((count) => count + 1);
+  }
+
   async function accept() {
-    if (!leaseId || !terms || !key || !wallet.address) return;
+    if (!leaseId || !terms || !key || !wallet.address || balance === null || short || wallet.busy) return;
     setError(null);
     try {
       if (wallet.chainId !== 44005) await wallet.switchToAevum();
@@ -200,6 +214,7 @@ export function InviteAccept({ id }: { id: string }) {
           <section className="action-card">
             <span className="action-label">One signature to move in</span>
             <h2>Accept and fund this lease</h2>
+            {wallet.address && <div className="between"><span className="small muted">Paying from</span><WalletButton compact disabled={Boolean(busy)} /></div>}
             {!wallet.address ? (
               <>
                 <p>Connect the wallet you want to rent with. You do not need a gas token; the relayer pays the network fee.</p>
@@ -218,16 +233,18 @@ export function InviteAccept({ id }: { id: string }) {
                   {summary ? `${formatTusd8(summary.reserve)} to the reserve` : "the reserve"} held by the vault, and{" "}
                   {summary ? `${formatTusd8(summary.rent)} in rent` : "rent"} for the first month, which goes straight to the landlord.
                 </p>
-                {balance !== null && (
-                  <p className="small muted">Wallet balance: {formatTusd8(balance)}</p>
-                )}
+                <div className="between">
+                  <span className="small muted" role="status">{balance !== null ? `Wallet balance: ${formatTusd8(balance)}`
+                    : currentFunds ? "Balance unavailable" : "Checking wallet balance…"}</span>
+                  <button className="button ghost small" type="button" onClick={refreshBalance} disabled={!currentFunds || Boolean(busy)}>Refresh balance</button>
+                </div>
                 {short && (
                   <div className="notice warn">
-                    <p>This wallet does not have enough tUSD8. Ask for test tokens with <span className="mono">/faucet {wallet.address}</span> in the QDay Discord, then refresh.</p>
+                    <p>This wallet needs <strong>{formatTusd8(summary!.dueNow - balance!)}</strong> more. Switch to a funded wallet, or get test tokens with <span className="mono">/faucet {wallet.address}</span> in the QDay Discord and refresh the balance.</p>
                     <div className="row" style={{ marginTop: 8 }}><CopyButton value={`/faucet ${wallet.address}`} label="Copy faucet command" /></div>
                   </div>
                 )}
-                <button className="button" onClick={() => void accept()} disabled={Boolean(busy) || short}>
+                <button className="button" onClick={() => void accept()} disabled={Boolean(busy) || wallet.busy || balance === null || short}>
                   {busy ?? "Accept and fund"}
                 </button>
                 {busy && <p className="small muted" role="status">{busy}</p>}

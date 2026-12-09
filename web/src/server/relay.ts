@@ -178,16 +178,18 @@ async function validateForward(context: Services, request: z.infer<typeof forwar
 export async function relay(request: Request, context: Services) {
   checkOrigin(request, context.config.origin, true);
   const input = validate(payload, await readJson(request, 65_536));
-  const block = await context.client.getBlock({ blockTag: "latest" });
-  const now = block.timestamp;
   let checked: Awaited<ReturnType<typeof validatePayment>> | Awaited<ReturnType<typeof validateForward>>;
   if (input.kind === "payment") {
-    checked = await validatePayment(context, input.data, now);
+    const { timestamp } = await context.client.getBlock({ blockTag: "latest" });
+    checked = await validatePayment(context, input.data, timestamp);
   } else {
-    const verified = await context.client.readContract({ address: context.config.forwarder, abi: leaseVaultForwarderAbi,
-      functionName: "verify", args: [{ ...input.request, signature: input.signature }] }).catch(() => false);
+    const [block, verified] = await Promise.all([
+      context.client.getBlock({ blockTag: "latest" }),
+      context.client.readContract({ address: context.config.forwarder, abi: leaseVaultForwarderAbi,
+        functionName: "verify", args: [{ ...input.request, signature: input.signature }] }).catch(() => false),
+    ]);
     requireApi(verified, 403, "BAD_SIGNATURE", "This action signature is not valid for the current nonce.");
-    checked = await validateForward(context, input.request, now);
+    checked = await validateForward(context, input.request, block.timestamp);
     // Simulate the vault with the real signer so custom errors are precise, not a forwarder FailedCall.
     await context.client.call({ account: checked.from, to: context.config.vault, data: input.request.data }).catch((error) => {
       throw refused(error);
