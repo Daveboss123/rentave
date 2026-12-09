@@ -42,7 +42,7 @@ export function deductionsTotal(items: DeductionItem[]): bigint {
   return items.reduce((total, item) => total + (BigInt(item.amountBaseUnits || "0")), 0n);
 }
 
-/** P0 has no evidence upload. Keep the plain-language list in this browser so it can be copied to the other party. */
+/** Local copy for legacy records and move-out actions with no shared attachments. */
 const KEY = "rentave-moveout-lists";
 
 export type SavedList = { leaseId: string; hash: Hex; label: string; body: string; savedAt: number };

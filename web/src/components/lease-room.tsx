@@ -21,6 +21,7 @@ import { useWallet } from "@/lib/wallet";
 import { CopyButton } from "./copy-button";
 import { CancelLeaseControl } from "./cancel-lease-control";
 import { LeaseInvitation } from "./lease-invitation";
+import { LeaseEvidence } from "./lease-evidence";
 import {
   ActionCard, Countdown, ErrorBlock, LoadingBlock, PeriodRibbon, ReserveGauge, StatusChip,
 } from "./lease-parts";
@@ -480,6 +481,8 @@ export function LeaseRoom({ id }: { id: string }) {
               </details>
             )}
           </section>
+
+          {party && lease.status >= 2 && lease.status <= 4 && <LeaseEvidence leaseId={id} />}
 
           {canInvite && (
             <section id="invitation" tabIndex={-1} className="rail-card" aria-labelledby="invite-heading">

@@ -17,11 +17,12 @@ Independently checked both receipts, runtime code, and the vault's immutable tok
 
 - **Live app:** <https://rentave-app.vercel.app>
 - **Recorded demo (replays the receipts below):** <https://rentave-app.vercel.app/demo>
-- **Source:** <https://github.com/Daveboss123/rentave> at web deployment commit `ad0c806cb6e7ae6b269cb7cd16f8307bfd10b907`
+- **Source:** <https://github.com/Daveboss123/rentave>
+- **Active web deployment:** [Release manifest](https://rentave-app.vercel.app/api/release) reports the exact `webCommit` from the host, separately from `contractCommit`. A `null` web commit means the host did not supply a Git SHA.
 
 The homepage’s Lagos example uses naira for illustration. Lease 1 and the receipts below use exact tUSD8 test-token amounts; no exchange rate or conversion links the two.
 
-The product and repository were renamed from Rent Vault to Rentave after the contracts were deployed. The contracts above still come from commit `d7699f80e5a278f2432a09f82a9545e832c27c9b`; their addresses, bytecode and deployment blocks did not change. The rename only affects off-chain names: site copy, document hash domains (`rentave-checklist-v1`, `rentave-deductions-v1`) and the shared storage namespace. The old Vercel project hostnames redirect to the canonical host.
+The product and repository were renamed from Rent Vault to Rentave after the contracts were deployed. The addresses, bytecode and deployment blocks did not change. Use the canonical URL above for the current app.
 
 <!-- aevum-lifecycle:start -->
 
@@ -53,8 +54,8 @@ Every transaction above was re-checked over `https://rpc-test.qday.info` and ret
 
 ### Evidence limits
 
-- The move-out deduction hash commits to an itemised list. It proves the list has not changed; it does not prove the damage happened or that the amount is fair.
-- The list itself is not uploaded anywhere. It lives in the proposing browser and is shared by copying it, so a reader of the chain alone can verify the fingerprint but not the content.
+- The move-out deduction hash commits to an itemised list. Given the matching original, a reader can check its integrity, not whether the damage happened or the amount is fair.
+- This historical run predates the private move-out upload feature. It did not upload evidence files or publish an off-chain manifest, and the replay does not pretend that it did. New matching files are visible only to the signed-in parties and expire after 90 days.
 - The reserve covers at most the predefined target. It is protection against a missed month, not insurance, and it does not guarantee recovery of every unpaid month.
 
 ### Refusals on live state

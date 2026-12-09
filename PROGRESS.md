@@ -2,7 +2,11 @@
 
 Deadline: **Friday, 11 December 2026 at 08:00 UTC (09:00 Lagos)**. The product specification is in `docs/SPEC.md`; decisions and deviations are in `docs/DECISIONS.md`.
 
-## Phase checklist
+## Current release status
+
+[Submission readiness](docs/SUBMISSION.md) is the current source of truth. The deployed vault was not changed for evidence files. The older build log below records milestones, not the current state of the design, dependencies or hosting.
+
+## Historical phase checklist
 
 - [x] **0 — Setup:** clone and credit the starter kit, pin the toolchain and dependencies, set up CI and run `make check` from a clean checkout.
 - [x] **1 — Contracts:** P0 lifecycle, forwarder deployment script, unit/fuzz/invariant and live-token fork tests, Shanghai scan, warning-free build.
@@ -13,7 +17,7 @@ Deadline: **Friday, 11 December 2026 at 08:00 UTC (09:00 Lagos)**. The product s
 - [ ] **6 — P1 (only after P0 is live and green):** quick wallet, autopay, evidence uploads, payout change, rent record, draft assistant, optional email. P2 only if time remains.
 - [ ] **7 — Submission:** documentation, evidence, demo script, accessibility/mobile and public-readiness checks.
 
-## Status — Phase 3 gate passed; Phase 4 in progress
+## Historical status — Phase 3 gate, then Phase 4
 
 - **Done:** read the supplied specification in full and moved it unchanged to `docs/SPEC.md`. Read both official challenge pages; the DoraHacks submission needs a video in addition to the separate finalist presentation. The public RPC returned chain ID `44005` and non-empty bytecode at the supplied tUSD8 address.
 - **Done:** scaffolded a new Git repository without upstream history. Starter revision `e87bcff10fbaffcc920df658b2fdf79b4586b277`; preserved the MIT notice and exact Solidity submodule pins (`forge-std` v1.9.6, OpenZeppelin Contracts v5.1.0). Added build/CI, the non-live web scaffold, and the starter Shanghai/log helpers. Phase 1 replaced the reference checkout with `LeaseVault` and the OpenZeppelin forwarder; the mock stablecoin is test-only.
@@ -80,7 +84,7 @@ The upstream baseline is the unmodified starter revision checked out in `%LOCALA
 - [x] Route-by-route browser smoke test against the live deployment; favicon 404 fixed.
 - [ ] Browser lifecycle on a local fork or approved live-wallet pass.
 
-## Visual redesign (in progress)
+## Earlier visual redesign pass
 
 - [x] Captured Ramp, Paddle and Mercury at 1440/390 px with measured DOM values; stored in git-ignored `docs/design-refs/`.
 - [x] Wrote `docs/DESIGN.md`: per-site analysis, synthesis, Mobbin status, current-UI audit, design system.

@@ -184,12 +184,12 @@ export function DemoPlayer() {
       <section className="step-block demo-panel" aria-labelledby="recovery-heading">
         <h2 id="recovery-heading">Run it yourself</h2>
         <p className="lede">
-          This recording is read-only. To repeat the lifecycle live, create a new lease with short test periods, open the
-          invitation in a second wallet, and approve each step. The relayer pays gas; both parties only sign. If a demo
-          lease has already been used or you run out of test tokens, create a fresh lease rather than reusing the old one.
+          This recording is read-only. To rehearse move-in, create a fresh test lease and open its invitation with a second
+          wallet. The normal lease wizard uses 30-day rent periods. The two-minute periods shown here were used only in
+          the recorded evidence run. The replay needs no wallet or funds.
         </p>
         <div className="row">
-          <Link className="button" href="/app/leases/new">Create a test lease</Link>
+          <Link className="button" href="/app/leases/new">Rehearse testnet move-in</Link>
           <a className="button secondary" href="https://faucet.qday.info/en" target="_blank" rel="noreferrer">Get test tUSD8</a>
           <Link className="button ghost" href="/docs">Read the rules</Link>
         </div>

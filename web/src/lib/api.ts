@@ -1,5 +1,6 @@
-import type { Address, Hash, Hex } from "viem";
+import { toHex, type Address, type Hash, type Hex } from "viem";
 import { publicClient } from "./chain";
+import { evidenceDigest, evidenceFileProblem, evidenceManifest, type EvidenceDraft, type EvidenceFile, type EvidenceRecord, type EvidenceType } from "./evidence";
 
 export class ApiError extends Error {
   constructor(readonly code: string, message: string, readonly status: number) { super(message); }
@@ -35,6 +36,32 @@ export async function getDocument(leaseId: string) {
 }
 export async function getInviteEnvelope(leaseId: string) {
   return request<{ termsHash: Hash; iv: Hex; ciphertext: Hex }>(`/api/leases/${leaseId}/invite-envelope`);
+}
+
+export async function saveEvidence(leaseId: string, draft: EvidenceDraft, files: readonly File[]) {
+  const problem = evidenceFileProblem(files);
+  if (problem) throw new Error(problem);
+  const prepared = await Promise.all(files.map(async (file) => {
+    const content = await file.arrayBuffer();
+    const bytes = new Uint8Array(content);
+    let binary = "";
+    for (let index = 0; index < bytes.length; index += 16_384) {
+      binary += String.fromCharCode(...bytes.subarray(index, index + 16_384));
+    }
+    const descriptor: EvidenceFile = { name: file.name, type: file.type as EvidenceType, size: file.size,
+      sha256: toHex(new Uint8Array(await crypto.subtle.digest("SHA-256", content))) };
+    return { descriptor, upload: { name: file.name, type: file.type, data: btoa(binary) } };
+  }));
+  const expected = evidenceDigest(evidenceManifest(leaseId, draft, prepared.map(({ descriptor }) => descriptor)));
+  const saved = await request<{ hash: Hex; expiresAt: number }>(`/api/leases/${leaseId}/evidence`, {
+    method: "POST", body: JSON.stringify({ draft, files: prepared.map(({ upload }) => upload) }),
+  });
+  if (saved.hash.toLowerCase() !== expected.toLowerCase()) throw new Error("The saved evidence did not match your files. No transaction was submitted.");
+  return saved;
+}
+
+export async function getEvidence(leaseId: string) {
+  return request<{ records: EvidenceRecord[] }>(`/api/leases/${leaseId}/evidence`);
 }
 
 type ForwardRequest = { from: Address; to: Address; value: string; gas: string; deadline: string; data: Hex };

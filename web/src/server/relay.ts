@@ -11,6 +11,7 @@ import { ApiError, checkOrigin, clientBucket, json, readJson, requireApi } from 
 import { validate } from "./shape";
 import type { Services } from "./services";
 import { sendLegacy } from "./tx";
+import { requireDeductionEvidence } from "./evidence";
 
 const callData = z.string().regex(/^0x(?:[0-9a-fA-F]{2}){1,8192}$/).transform((value) => value as Hex);
 const forwardRequest = z.strictObject({
@@ -146,8 +147,12 @@ async function validateForward(context: Services, request: z.infer<typeof forwar
     requireApi(request.from === lease.landlord, 403, "NOT_LANDLORD", "Only the landlord can start move-out.");
   } else if (name === "proposeDeductions") {
     requireApi(lease.status === STATUS.ending && request.from === lease.landlord, 409, "WRONG_STATUS", "Only the landlord can propose deductions during move-out.");
-    requireApi(amount(args[1]) <= BigInt(lease.reserveHeld), 409, "AMOUNT_MISMATCH", "That deduction is larger than the reserve.");
-    requireApi(amount(args[1]) === 0n || args[2] !== `0x${"0".repeat(64)}`, 400, "MISSING_ITEMS", "Deductions need itemized details.");
+    const proposed = amount(args[1]);
+    requireApi(proposed <= BigInt(lease.reserveHeld), 409, "AMOUNT_MISMATCH", "That deduction is larger than the reserve.");
+    if (proposed > 0n) {
+      requireApi(args[2] !== `0x${"0".repeat(64)}`, 400, "MISSING_ITEMS", "Deductions need itemized details.");
+      await requireDeductionEvidence(context, id, request.from, args[2] as Hex, proposed);
+    }
   } else if (name === "acceptDeductions") {
     requireApi(lease.status === STATUS.ending && request.from === lease.tenant, 409, "WRONG_STATUS", "Only the tenant can accept deductions.");
   } else if (name === "counterDeductions") {

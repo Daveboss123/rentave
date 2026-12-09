@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import type { Address, Hex } from "viem";
 import { createLease } from "@/lib/actions";
-import { getInviteEnvelope, saveDocument } from "@/lib/api";
+import { ApiError, getInviteEnvelope, saveDocument } from "@/lib/api";
 import { readLease } from "@/lib/chain";
 import { formatTusd8, parseTusd8 } from "@/lib/format";
 import { forgetInviteBackup, invitationPath, keyFromLeaseFragment, readInviteBackup, saveInviteBackup } from "@/lib/invite-backup";
@@ -24,6 +24,7 @@ type CreatedLease = {
   leaseId: bigint; landlord: Address; inviteSigner: Address; key: Hex;
   txHash: Hex | null; termsHash: Hex; backedUp: boolean;
 };
+type PendingAgreement = { record: CreatedLease; canonical: string };
 
 function stepProblem(step: number, form: TermsInput): string | null {
   try {
@@ -65,6 +66,9 @@ export function NewLeaseWizard() {
   const [advanced, setAdvanced] = useState(false);
   const [invite, setInvite] = useState<{ key: Hex; address: Address } | null>(null);
   const [created, setCreated] = useState<CreatedLease | null>(null);
+  const [pending, setPending] = useState<PendingAgreement | null>(null);
+  const [recordedId, setRecordedId] = useState<string | null>(null);
+  const [recoveryAttempt, setRecoveryAttempt] = useState(0);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -73,6 +77,8 @@ export function NewLeaseWizard() {
 
   useEffect(() => {
     setInvite(newInviteKey());
+    const previous = new URLSearchParams(window.location.hash.slice(1)).get("lease");
+    if (previous && /^[1-9]\d{0,17}$/.test(previous)) setRecordedId(previous);
     try {
       const raw = window.localStorage.getItem(DRAFT_KEY);
       if (raw) {
@@ -90,37 +96,51 @@ export function NewLeaseWizard() {
 
   // Reopen the share step from this browser's backup, or an older room link's fragment.
   useEffect(() => {
-    if (!wallet.address || !session.signedIn) return;
+    const account = wallet.address;
+    if (!account || !session.signedIn || !recordedId || !hydrated || pending || created) return;
     const fragment = window.location.hash;
-    const params = new URLSearchParams(fragment.replace(/^#/, ""));
-    const rawId = params.get("lease");
-    if (!rawId || !/^[1-9]\d{0,17}$/.test(rawId)) return;
+    const rawId = recordedId;
     let active = true;
+    setError(null);
     void (async () => {
       try {
         const id = BigInt(rawId);
         const lease = await readLease(id);
-        if (lease.status !== 0 || !sameWalletAddress(lease.landlord, wallet.address)) return;
+        if (!sameWalletAddress(lease.landlord, account)) throw new Error("Connect the landlord wallet that created this lease.");
+        if (lease.status !== 0) throw new Error("This lease is no longer waiting for a tenant. Open the lease room to see its status.");
         const scope = { leaseId: rawId, landlord: lease.landlord, inviteSigner: lease.inviteSigner };
         const fragmentKey = keyFromLeaseFragment(fragment, scope);
         const key = fragmentKey ?? await readInviteBackup(scope);
-        if (!key) return;
-        const envelope = await getInviteEnvelope(rawId);
-        const canonical = await decryptDocument(envelope.iv, envelope.ciphertext, key);
-        const terms = parseTerms(canonical);
-        if (termsHash(terms) !== lease.termsHash) throw new Error("The recovered document does not match the lease.");
+        if (!key) throw new Error("This browser no longer has the invitation key. Check the original browser or open the lease room.");
         const backedUp = fragmentKey ? await saveInviteBackup(scope, fragmentKey) : true;
         if (!active) return;
         if (backedUp && fragmentKey) window.history.replaceState(null, "", `/app/leases/new#lease=${rawId}`);
-        setCreated((current) => current?.leaseId === id ? current : {
+        const record: CreatedLease = {
           leaseId: id, landlord: lease.landlord, inviteSigner: lease.inviteSigner, backedUp,
           txHash: null, termsHash: lease.termsHash, key,
-        });
+        };
+        try {
+          const envelope = await getInviteEnvelope(rawId);
+          const canonical = await decryptDocument(envelope.iv, envelope.ciphertext, key);
+          if (termsHash(parseTerms(canonical)).toLowerCase() !== lease.termsHash.toLowerCase()) throw new Error("The saved agreement does not match the lease.");
+          if (active) setCreated(record);
+        } catch (cause) {
+          if (!(cause instanceof ApiError) || cause.status !== 404) throw cause;
+          // A confirmed lease can outlive a failed document write. Only retry the exact original draft.
+          const candidate = [account, lease.landlord, lease.landlord.toLowerCase() as Address].map((address) => {
+            try { return buildTerms(form, address, { inviteSigner: lease.inviteSigner }); } catch { return null; }
+          }).find((value) => value && termsHash(value).toLowerCase() === lease.termsHash.toLowerCase());
+          if (!candidate) throw new Error("The original draft is not available in this browser. Open the lease room before creating a replacement.");
+          if (active) setPending({ record, canonical: canonicalTerms(candidate) });
+        }
+        if (!active) return;
         setStep(4);
-      } catch { /* Fall back to the form. */ }
+      } catch (cause) {
+        if (active) setError(cause instanceof Error ? cause.message : "Could not reopen the recorded lease.");
+      }
     })();
     return () => { active = false; };
-  }, [wallet.address, session.signedIn]);
+  }, [wallet.address, session.signedIn, recordedId, hydrated, pending, created, form, recoveryAttempt]);
 
   const terms = useMemo(() => {
     if (!wallet.address || !invite) return null;
@@ -156,9 +176,34 @@ export function NewLeaseWizard() {
     setStep((current) => Math.min(4, current + 1));
   }
 
+  async function saveRecordedAgreement(agreement: PendingAgreement, suppliedEnvelope?: { iv: Hex; ciphertext: Hex }) {
+    const { record, canonical } = agreement;
+    setBusy("Saving the agreement for the recorded lease…");
+    setError(null);
+    try {
+      const envelope = suppliedEnvelope ?? await encryptDocument(canonical, record.key);
+      const persist = () => saveDocument(record.leaseId.toString(), canonical, envelope);
+      let saved;
+      try { saved = await persist(); }
+      catch (cause) {
+        if (!(cause instanceof ApiError) || cause.status !== 401) throw cause;
+        await session.signIn();
+        saved = await persist();
+      }
+      if (saved.termsHash.toLowerCase() !== record.termsHash.toLowerCase()) throw new Error("The saved terms hash did not match the recorded lease.");
+      try { window.localStorage.removeItem(DRAFT_KEY); } catch { /* Storage is optional. */ }
+      setCreated(record);
+      setPending(null);
+      setNotice("Lease created. Send the private invitation to your intended tenant.");
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Could not save the agreement. The lease is already recorded; retry the save below.");
+    } finally { setBusy(null); }
+  }
+
   async function create() {
     if (!wallet.address) { setError("Connect the landlord wallet first."); return; }
     if (!invite || !terms) { setError("Check the lease values before creating it."); return; }
+    if (busy || recordedId) return;
     setError(null);
     setNotice(null);
     setCancelReceipt(null);
@@ -174,25 +219,42 @@ export function NewLeaseWizard() {
       const signer = { address: wallet.address, signTypedData: wallet.signTypedData };
       setBusy("Creating the lease on Aevum. Confirm the signature in your wallet.");
       const action = await createLease(terms, invite.address, signer);
-      setBusy("Saving the encrypted terms document…");
       const leaseId = action.leaseId.toString();
-      const saved = await saveDocument(leaseId, canonical, envelope);
-      if (saved.termsHash.toLowerCase() !== termsHash(terms).toLowerCase()) {
-        throw new Error("The lease was created, but its terms hash did not match. Do not share this invitation.");
-      }
       const scope = { leaseId, landlord: wallet.address, inviteSigner: invite.address };
+      setBusy("Backing up the private invitation…");
       const backedUp = await saveInviteBackup(scope, invite.key);
       window.history.replaceState(null, "", `/app/leases/new#lease=${leaseId}${backedUp ? "" : `&key=${invite.key}`}`);
-      try { window.localStorage.removeItem(DRAFT_KEY); } catch { /* Storage is optional. */ }
-      setCreated({ leaseId: action.leaseId, landlord: scope.landlord, inviteSigner: scope.inviteSigner,
-        txHash: action.hash, termsHash: saved.termsHash, key: invite.key, backedUp });
-      setStep(4);
-      setNotice("Lease created. Send the private invitation to your intended tenant.");
+      const agreement: PendingAgreement = { canonical, record: { leaseId: action.leaseId, landlord: scope.landlord, inviteSigner: scope.inviteSigner,
+        txHash: action.hash, termsHash: termsHash(terms), key: invite.key, backedUp } };
+      setPending(agreement);
+      setRecordedId(leaseId);
+      await saveRecordedAgreement(agreement, envelope);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "The lease could not be created.");
     } finally {
       setBusy(null);
     }
+  }
+
+  if (recordedId && !created) {
+    const canSave = pending && sameWalletAddress(pending.record.landlord, wallet.address);
+    return (
+      <div className="stack-lg">
+        <header className="page-head"><div><span className="serial">Lease RA-{recordedId.padStart(4, "0")}</span><h1 className="page-title">Finish the recorded lease</h1></div></header>
+        <section className="action-card">
+          <h2>Save the agreement before sharing the invitation</h2>
+          <p>Use the original landlord wallet. Saving the verified draft will not send another lease-creation transaction.</p>
+          {(error || session.error || wallet.error) && <p className="error-box" role="alert">{error ?? session.error ?? wallet.error}</p>}
+          {busy && <p className="small muted" role="status">{busy}</p>}
+          {!wallet.address ? <button type="button" className="button" onClick={() => void wallet.connect()} disabled={wallet.busy}>Connect the landlord wallet</button>
+            : !session.signedIn ? <button type="button" className="button" onClick={() => void session.signIn().catch(() => undefined)} disabled={session.loading || session.signingIn || Boolean(busy)}>Sign in as landlord</button>
+              : canSave ? <button type="button" className="button" onClick={() => void saveRecordedAgreement(pending)} disabled={Boolean(busy)}>Retry saving agreement</button>
+                : error ? <button type="button" className="button secondary" onClick={() => setRecoveryAttempt((value) => value + 1)}>Check the recorded lease again</button>
+                  : <p className="small muted" role="status">Checking the agreement and browser backup…</p>}
+          <div className="row"><Link className="button secondary small" href={`/app/leases/${recordedId}`}>Open the lease room</Link></div>
+        </section>
+      </div>
+    );
   }
 
   if (created && wallet.address && session.signedIn && sameWalletAddress(created.landlord, wallet.address)) {
@@ -246,6 +308,7 @@ export function NewLeaseWizard() {
               <CancelLeaseControl leaseId={created.leaseId} signer={{ address: wallet.address, signTypedData: wallet.signTypedData }} disabled={Boolean(busy)} small onConfirmed={(hash) => {
                 void forgetInviteBackup({ leaseId: created.leaseId.toString(), landlord: created.landlord, inviteSigner: created.inviteSigner });
                 setCreated(null);
+                setRecordedId(null);
                 setNotice(null);
                 setCancelReceipt(hash);
                 setStep(1);

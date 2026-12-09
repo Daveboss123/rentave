@@ -22,6 +22,7 @@ test-fork:
 	cd contracts && forge test --match-path 'test/fork/*' --fork-url "$(AEVUM_RPC)" -vv
 
 check: build test test-fork
+	pnpm --filter web test
 	pnpm typecheck
 	pnpm build
 

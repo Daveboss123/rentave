@@ -117,7 +117,7 @@ export default function DocsPage() {
             <ul className="docs-list">
               <li>Rent, reserves and settlements use tUSD8 on Aevum Testnet. Naira prices on the homepage are illustrative; Rentave does not convert currencies or transfer naira.</li>
               <li>The reserve is a predefined buffer against a missed month, not insurance; it cannot guarantee every unpaid month is recovered.</li>
-              <li>A deduction hash proves the itemised list has not changed. It does not prove the damage happened, and the contract cannot verify a photograph.</li>
+              <li>Signed-in lease parties can download supporting files when they match the on-chain record. Test evidence expires after 90 days. A matching hash proves integrity, not that the damage happened. Do not upload real tenant data.</li>
               <li>The contract has no admin key, no upgrade path and no pause switch. A bug cannot be patched in place.</li>
               <li>Tokens sent directly to the vault by mistake are not recoverable. There is deliberately no rescue function.</li>
               <li>At natural expiry the landlord must start move-out. The tenant cannot start that clock alone.</li>

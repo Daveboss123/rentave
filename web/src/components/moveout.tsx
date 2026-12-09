@@ -8,10 +8,13 @@ import {
   acceptDeductions, confirmSplit, counterDeductions, finalizeSilent, finalizeTimeout, proposeDeductions,
   proposeSplit, releaseIfLandlordSilent, startMoveOut,
 } from "@/lib/actions";
+import { saveEvidence } from "@/lib/api";
 import { readChecklistHash, readDispute, readProposal } from "@/lib/chain";
+import { MAX_EVIDENCE_ITEMS, type EvidenceDraft } from "@/lib/evidence";
 import { formatDate, formatDateTime, formatTusd8, formatTusd8Input, parseTusd8 } from "@/lib/format";
 import { roleOf, statusLabel, statusTone } from "@/lib/lease-view";
 import { leaseEndAt } from "@/lib/lease-schedule";
+import { useSession } from "@/lib/session";
 import {
   checklistHash, deductionsHash, deductionsTotal, emptyChecklist, findList, saveList,
   type ChecklistEntry, type DeductionItem,
@@ -19,6 +22,7 @@ import {
 import { useLeaseData } from "@/lib/use-lease";
 import { useWallet } from "@/lib/wallet";
 import { CopyButton } from "./copy-button";
+import { EvidenceAttachments, LeaseEvidence } from "./lease-evidence";
 import { Countdown, ErrorBlock, LoadingBlock, StatusChip } from "./lease-parts";
 
 type Extra = {
@@ -39,6 +43,7 @@ function checklistText(entries: ChecklistEntry[]) {
 
 export function MoveOut({ id }: { id: string }) {
   const wallet = useWallet();
+  const session = useSession();
   const leaseId = /^[1-9]\d{0,17}$/.test(id) ? BigInt(id) : null;
   const { data, loading, error: loadError, reload } = useLeaseData(leaseId);
   const [extra, setExtra] = useState<Extra | null>(null);
@@ -47,6 +52,10 @@ export function MoveOut({ id }: { id: string }) {
   const [note, setNote] = useState("");
   const [conceded, setConceded] = useState("");
   const [counterNote, setCounterNote] = useState("");
+  const [checklistFiles, setChecklistFiles] = useState<File[]>([]);
+  const [deductionFiles, setDeductionFiles] = useState<File[]>([]);
+  const [counterFiles, setCounterFiles] = useState<File[]>([]);
+  const [evidenceRevision, setEvidenceRevision] = useState(0);
   const [landlordShare, setLandlordShare] = useState("");
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -91,6 +100,7 @@ export function MoveOut({ id }: { id: string }) {
     setError(null);
     setNotice(null);
     try {
+      if (wallet.chainId !== 44005) await wallet.switchToAevum();
       await task();
       await reload();
       if (message) setNotice(message);
@@ -99,6 +109,17 @@ export function MoveOut({ id }: { id: string }) {
     } finally {
       setBusy(null);
     }
+  }
+
+  async function prepareSharedEvidence(draft: EvidenceDraft, files: File[]) {
+    if (!session.signedIn) {
+      setBusy("Sign in to save private evidence…");
+      await session.signIn();
+    }
+    setBusy("Saving private evidence before signing…");
+    const saved = await saveEvidence(id, draft, files);
+    setBusy("Confirm the move-out action in your wallet…");
+    return saved.hash;
   }
 
   function updateChecklist(index: number, patch: Partial<ChecklistEntry>) {
@@ -111,11 +132,13 @@ export function MoveOut({ id }: { id: string }) {
 
   async function recordChecklist() {
     if (!leaseId || !lease) return;
-    const hash = checklistHash(checklist);
-    const body = checklistText(checklist);
-    saveList({ leaseId: id, hash, label: "Move-out condition checklist", body, savedAt: Date.now() });
-    await run("Recording the checklist on Aevum…", () => startMoveOut(leaseId, hash, signer!),
-      "The checklist fingerprint is on-chain. Copy the list and send it to the other party.");
+    await run("Recording the checklist on Aevum…", async () => {
+      const hash = checklistFiles.length ? await prepareSharedEvidence({ kind: "checklist", entries: checklist }, checklistFiles) : checklistHash(checklist);
+      await startMoveOut(leaseId, hash, signer!);
+      saveList({ leaseId: id, hash, label: "Move-out condition checklist", body: checklistText(checklist), savedAt: Date.now() });
+      setChecklistFiles([]);
+      setEvidenceRevision((value) => value + 1);
+    }, checklistFiles.length ? "The checklist and files now match the on-chain record. Both parties can view them." : "The checklist fingerprint is on-chain. A copy of the list stays in this browser.");
   }
 
   async function propose() {
@@ -137,11 +160,14 @@ export function MoveOut({ id }: { id: string }) {
       return;
     }
     if (amount > BigInt(lease.reserveHeld)) { setError("The deductions are larger than the reserve held by the vault."); return; }
-    const hash = deductionsHash(parsed, note);
     const body = `${parsed.map(itemLine).join("\n")}${note ? `\n\nNote: ${note}` : ""}\n\nTotal: ${formatTusd8(amount)}`;
-    saveList({ leaseId: id, hash, label: `Deductions of ${formatTusd8(amount)}`, body, savedAt: Date.now() });
-    await run("Proposing the itemised deductions…", () => proposeDeductions(leaseId, amount, hash, signer!),
-      "The proposal is on-chain. Send the itemised list to the tenant; the chain stores its fingerprint.");
+    await run("Proposing the itemised deductions…", async () => {
+      const hash = await prepareSharedEvidence({ kind: "deductions", items: parsed, note }, deductionFiles);
+      await proposeDeductions(leaseId, amount, hash, signer!);
+      saveList({ leaseId: id, hash, label: `Deductions of ${formatTusd8(amount)}`, body, savedAt: Date.now() });
+      setDeductionFiles([]);
+      setEvidenceRevision((value) => value + 1);
+    }, "The proposal is on-chain. The tenant can review the itemised list and any files under Shared move-out evidence.");
   }
 
   async function proposeZero() {
@@ -164,11 +190,16 @@ export function MoveOut({ id }: { id: string }) {
     catch { setError("Enter the amount you agree the landlord should keep in tUSD8, like 0.03."); return; }
     if (value > proposalAmount) { setError("You cannot concede more than the landlord proposed."); return; }
     if (value === proposalAmount) { await accept(); return; }
-    const hash = deductionsHash([{ label: "Tenant concession", amountBaseUnits: String(value), note: counterNote }], counterNote);
     const body = `Tenant concedes ${formatTusd8(value)} of the ${formatTusd8(proposalAmount)} proposed.${counterNote ? `\n\nReason: ${counterNote}` : ""}`;
-    saveList({ leaseId: id, hash, label: `Counter of ${formatTusd8(value)}`, body, savedAt: Date.now() });
-    await run("Countering the proposal…", () => counterDeductions(leaseId, value, hash, signer!),
-      "Your concession was paid and the rest returned. The contested difference is now held in dispute.");
+    await run("Countering the proposal…", async () => {
+      const hash = counterFiles.length
+        ? await prepareSharedEvidence({ kind: "counter", concededBaseUnits: String(value), note: counterNote }, counterFiles)
+        : deductionsHash([{ label: "Tenant concession", amountBaseUnits: String(value), note: counterNote }], counterNote);
+      await counterDeductions(leaseId, value, hash, signer!);
+      saveList({ leaseId: id, hash, label: `Counter of ${formatTusd8(value)}`, body, savedAt: Date.now() });
+      setCounterFiles([]);
+      setEvidenceRevision((revision) => revision + 1);
+    }, "The accepted amount was paid to the landlord and the undisputed remainder returned. Only the contested difference stays in the vault.");
   }
 
   async function split() {
@@ -237,14 +268,15 @@ export function MoveOut({ id }: { id: string }) {
     (lease.status === 1 && end > 0n && data.now >= end) || (lease.status === 2 && data.now <= claimDeadline)
   );
   const canPropose = role === "landlord" && lease.status === 2 && !proposalOpen && data.now <= claimDeadline;
-  const canRespond = role === "tenant" && lease.status === 2 && proposalOpen;
+  const canRespond = role === "tenant" && lease.status === 2 && proposalOpen && data.now <= BigInt(respondBy);
   const canFinalizeSilent = lease.status === 2 && proposalOpen && data.now > BigInt(respondBy);
   const canRelease = lease.status === 2 && !proposalOpen && data.now > claimDeadline;
   const disputed = lease.status === 3;
   const proposedShare = extra?.dispute && extra.dispute[3] !== zeroAddress ? extra.dispute[2] : null;
   const proposer = extra?.dispute?.[3] ?? zeroAddress;
-  const canConfirm = disputed && proposedShare !== null && wallet.address && proposer.toLowerCase() !== wallet.address.toLowerCase() && role !== "observer";
-  const canProposeSplit = disputed && proposedShare === null && role !== "observer";
+  const splitOpen = disputed && extra?.dispute && data.now <= BigInt(extra.dispute[1]);
+  const canConfirm = splitOpen && proposedShare !== null && wallet.address && proposer.toLowerCase() !== wallet.address.toLowerCase() && role !== "observer";
+  const canProposeSplit = splitOpen && proposedShare === null && role !== "observer";
   const canTimeout = disputed && extra?.dispute && data.now > BigInt(extra.dispute[1]);
 
   return (
@@ -284,6 +316,7 @@ export function MoveOut({ id }: { id: string }) {
 
       <div className="wizard">
         <div className="wizard-form">
+          {role !== "observer" && lease.status >= 2 && lease.status <= 4 && <LeaseEvidence leaseId={id} revision={evidenceRevision} />}
           {lease.status === 1 && (
             <section className="step-block" aria-labelledby="active-heading">
               <h2 id="active-heading">The lease is still active</h2>
@@ -321,11 +354,12 @@ export function MoveOut({ id }: { id: string }) {
                       <input type="checkbox" checked={entry.ok} onChange={(event) => updateChecklist(index, { ok: event.target.checked })} />
                       <span className="small"><strong>{entry.item}</strong></span>
                     </label>
-                    <input aria-label={`Note for ${entry.item}`} placeholder="Optional note" value={entry.note}
+                     <input aria-label={`Note for ${entry.item}`} placeholder="Optional note" maxLength={500} value={entry.note}
                       onChange={(event) => updateChecklist(index, { note: event.target.value })} />
                   </div>
                 ))}
               </div>
+              <EvidenceAttachments id="checklist-files" files={checklistFiles} onChange={setChecklistFiles} disabled={Boolean(busy)} />
               <div className="wizard-foot">
                 <button className="button" onClick={() => void recordChecklist()} disabled={Boolean(busy)}>
                   {busy ?? (canStart ? "Record checklist and start move-out" : "Record checklist")}
@@ -360,28 +394,29 @@ export function MoveOut({ id }: { id: string }) {
                 {items.map((item, index) => (
                   <div className="item-row" key={index}>
                     <div className="field"><label htmlFor={`item-${index}`}>Item</label>
-                      <input id={`item-${index}`} placeholder="Kitchen worktop burn" value={item.label} onChange={(event) => updateItem(index, { label: event.target.value })} /></div>
+                       <input id={`item-${index}`} maxLength={100} placeholder="Kitchen worktop burn" value={item.label} onChange={(event) => updateItem(index, { label: event.target.value })} /></div>
                     <div className="field"><label htmlFor={`amount-${index}`}>Amount in tUSD8</label>
                       <input id={`amount-${index}`} inputMode="decimal" placeholder="0.08" value={item.amountBaseUnits} onChange={(event) => updateItem(index, { amountBaseUnits: event.target.value })} /></div>
                     <div className="field"><label htmlFor={`note-${index}`}>Evidence note</label>
-                      <input id={`note-${index}`} placeholder="Photo taken at move-out" value={item.note} onChange={(event) => updateItem(index, { note: event.target.value })} /></div>
+                       <input id={`note-${index}`} maxLength={500} placeholder="Photo taken at move-out" value={item.note} onChange={(event) => updateItem(index, { note: event.target.value })} /></div>
                     <button className="button ghost small" type="button" onClick={() => setItems((current) => current.length > 1 ? current.filter((_, at) => at !== index) : current)}>Remove</button>
                   </div>
                 ))}
               </div>
               <div className="row">
-                <button className="button secondary small" type="button" onClick={() => setItems((current) => [...current, { label: "", amountBaseUnits: "", note: "" }])}>Add another item</button>
+                 <button className="button secondary small" type="button" disabled={items.length >= MAX_EVIDENCE_ITEMS} onClick={() => setItems((current) => [...current, { label: "", amountBaseUnits: "", note: "" }])}>Add another item</button>
                 <span className="small">Total <strong className="mono">{total === null ? "—" : formatTusd8(total)}</strong></span>
               </div>
               <div className="field"><label htmlFor="deduction-note">Overall note</label>
-                <textarea id="deduction-note" value={note} onChange={(event) => setNote(event.target.value)} placeholder="Anything the tenant should know about these items." /></div>
+                 <textarea id="deduction-note" maxLength={500} value={note} onChange={(event) => setNote(event.target.value)} placeholder="Anything the tenant should know about these items." /></div>
+              <EvidenceAttachments id="deduction-files" files={deductionFiles} onChange={setDeductionFiles} disabled={Boolean(busy)} />
               <div className="wizard-foot">
                 <button className="button" onClick={() => void propose()} disabled={Boolean(busy) || total === null}>
                   {busy ?? "Propose these deductions"}
                 </button>
                 <button className="button secondary" onClick={() => void proposeZero()} disabled={Boolean(busy)}>No deductions</button>
               </div>
-              <p className="tiny muted">The chain stores a fingerprint of this list. Send the list to the tenant; the app keeps a copy in this browser only.</p>
+               <p className="tiny muted">A positive proposal requires a saved itemised record. Only its fingerprint and the proposed amount go on-chain.</p>
             </section>
           )}
 
@@ -403,7 +438,7 @@ export function MoveOut({ id }: { id: string }) {
                   <div className="row"><CopyButton value={savedProposalList.body} label="Copy the itemised list" /></div>
                 </>
               ) : (
-                <p className="small muted">Ask the landlord to send the itemised list. The fingerprint above proves it has not changed.</p>
+                 <p className="small muted">Check Shared move-out evidence for the itemised list and attachments. If no shared record is available, ask the landlord for the original list.</p>
               )}
               {canRespond ? (
                 <div className="stack" style={{ gap: 12 }}>
@@ -414,8 +449,9 @@ export function MoveOut({ id }: { id: string }) {
                   </div>
                   <div className="field">
                     <label htmlFor="counter-note">Why do you disagree? <span className="muted">(optional)</span></label>
-                    <textarea id="counter-note" value={counterNote} onChange={(event) => setCounterNote(event.target.value)} />
-                  </div>
+                     <textarea id="counter-note" maxLength={500} value={counterNote} onChange={(event) => setCounterNote(event.target.value)} />
+                   </div>
+                   <EvidenceAttachments id="counter-files" files={counterFiles} onChange={setCounterFiles} disabled={Boolean(busy)} />
                   <div className="wizard-foot">
                     <button className="button" onClick={() => void accept()} disabled={Boolean(busy)}>Accept {formatTusd8(proposalAmount)}</button>
                     <button className="button secondary" onClick={() => void counter()} disabled={Boolean(busy)}>Counter with my amount</button>
@@ -424,8 +460,8 @@ export function MoveOut({ id }: { id: string }) {
               ) : (
                 <p className="small muted">
                   {role === "landlord"
-                    ? "Waiting for the tenant to accept or counter. If they stay silent past the response window, anyone can finalise the proposal."
-                    : "Only the tenant can respond to this proposal."}
+                     ? "The tenant can accept or counter during the response window. After it closes, anyone can finalise the proposal."
+                     : data.now > BigInt(respondBy) ? "The response window is closed." : "Only the tenant can respond to this proposal."}
                 </p>
               )}
               {canFinalizeSilent && (

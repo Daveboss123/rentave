@@ -10,6 +10,8 @@ Built for Aevum Builder Challenge #1. **Test tokens only. Not audited.** No real
 - **Source:** https://github.com/Daveboss123/rentave
 - **Recorded lifecycle:** https://rentave-app.vercel.app/demo
 - **On-chain evidence:** [ONCHAIN-EVIDENCE.md](ONCHAIN-EVIDENCE.md)
+- **Submission checklist:** [docs/SUBMISSION.md](docs/SUBMISSION.md)
+- **Implementation:** [Architecture](docs/ARCHITECTURE.md) · [Workflows](docs/WORKFLOWS.md) · [Security and limits](docs/SECURITY.md)
 
 ## Why it matters
 
@@ -52,16 +54,16 @@ pnpm install --frozen-lockfile
 make check
 ```
 
-`make check` builds the contracts, runs the Shanghai opcode scan, runs local and public-RPC fork tests, then checks and builds the web workspace. No wallets or funds are needed for the gate. Start an Aevum fork with `make fork` (chain `440050`); it does not broadcast to Aevum.
+`make check` builds the contracts, runs the Shanghai opcode and ABI checks, then runs local and public-RPC fork tests, web tests, workspace type checking and the production build. No wallets or funds are needed for the gate. Start an Aevum fork with `make fork` (chain `440050`); it does not broadcast to Aevum.
 
 The contract gate exercises the full lease lifecycle with the real tUSD8 on a Forge fork. `make build` also checks that the exported ABIs in `packages/aevum/src/lease-abis.ts` match the compiled vault and forwarder. After changing their ABI, run `forge build` in `contracts/`, then `node tools/export-abis.mjs` at the repo root.
 
 ## Limitations
 
 - Unaudited testnet software; test tokens have no value.
-- The evidence list behind a deduction hash is stored in the proposing browser and shared by copying the list; there is no evidence upload service. The chain stores the fingerprint, not the file.
+- Signed-in lease parties can download test evidence matching the on-chain fingerprint, including itemised deductions and attached JPEG, PNG, WebP or PDF files. Files and manifests are off-chain, limited to 3 files and 1 MiB total per record, and expire after 90 days. Do not upload real tenant data. The historical replay predates file uploads.
 - There is no admin key, upgrade path, pause switch, arbitration service, automatic inspection or fiat conversion.
-- The recorded demo is a completed testnet run, clearly labelled as a recording. A live run requires two wallets and test tUSD8 from the faucet.
+- The recorded demo is a completed testnet run, clearly labelled as a recording. The ordinary web wizard uses 30-day periods. A fresh live move-in needs two testnet wallets and tUSD8; the replay needs neither.
 
 ## Credits
 

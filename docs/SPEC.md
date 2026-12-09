@@ -1,5 +1,7 @@
 # Rentave — Product and Technical Specification
 
+> **Original blueprint, not a shipped-feature checklist.** [Architecture](ARCHITECTURE.md), [Core workflows](WORKFLOWS.md), and [Submission](SUBMISSION.md) describe the actual release, implementation deviations, and remaining gates.
+
 **Version 1.0 · 6 December 2026 · Working title: "Rentave"**
 **Built for:** Aevum Builder Challenge #1 (QDay × PQA Labs, on DoraHacks)
 **Network:** QDay Aevum Testnet (chain ID 44005) · **Settlement token:** tUSD8 (6 decimals)
@@ -791,11 +793,11 @@ Fresh browser profile on a phone; invite link opened in a private window; wrong-
 |---|---|---|
 | One complete stablecoin payment flow on Aevum Testnet using tUSD8 | Full lease lifecycle: fund, pay monthly, claim, settle, all in tUSD8 | Live app + `ONCHAIN-EVIDENCE.md` |
 | **All settlement and traffic on Aevum Testnet** | Single supported chain 44005; no other chain code paths | Contract addresses, tx hashes |
-| Public GitHub repo with clean, readable code | Monorepo, documented structure, linted, tested | Repo URL |
+| Public GitHub repo with clean, readable code | Monorepo, documented structure, typed and tested; no dedicated web lint command | Repo URL |
 | Permissive licence (MIT or Apache 2.0) | MIT | `LICENSE` |
 | Credit reused code; list third-party licences | Starter kit (MIT, © PQA Labs), OpenZeppelin (MIT), others in `NOTICE.md`; header comments above borrowed snippets | `NOTICE.md`, README credits |
 | Evidence of Aevum / QDay integration | Contracts on Aevum, tUSD8 EIP-3009/2612, starter-kit helpers, official explorer links | `ONCHAIN-EVIDENCE.md` |
-| Live deployment, prototype interface or Docker image | Vercel deployment + demo page; Docker compose for local fork as a backup | URL, `docker-compose.yml` |
+| Live deployment, prototype interface or Docker image | Vercel deployment + demo page; `make fork` for local testing | Live app and recorded replay |
 | Project documentation: problem, architecture, core workflows, technologies | This spec distilled into `docs/` and the README | `docs/` |
 | Core building during the build window (16 Nov–11 Dec) | New repository; commit history inside the window; no pre-existing product | Git history |
 | Adding tUSD8 to an existing product does not count | Not applicable: new product | — |
@@ -850,7 +852,7 @@ Keep narration plain; show the real app, not slides.
 ### 22.5 DoraHacks listing
 
 **Track:** *Another business payment tool* (primary), with *Decentralized Payments* and *Invoice Payments* as relevant secondary framing in the description.
-**One-line pitch:** *"Pay rent monthly. Landlords stay protected. Deposits can't disappear."*
+**One-line pitch:** *"Monthly rent. Protected reserves. Verifiable rental history."*
 **Description:** problem (two sentences with the evidence), solution (the three promises), what runs on Aevum (lease vault, tUSD8 gasless flows), links (repo, live app, demo, video, evidence file).
 
 ---

@@ -13,3 +13,10 @@ The landlord’s browser keeps an AES-GCM encrypted invitation backup in Indexed
 - At natural expiry the landlord must start move-out, as specified in §13.2. Permissionless silence finalization begins **after** the lease enters Ending. If the landlord never starts it, the deployed lifecycle as specified has no unilateral tenant exit at natural expiry. Default termination also starts the claim window.
 - The tUSD8 issuer is outside the vault's control. If the token refuses a transfer, the transaction reverts and no lease state or payout changes; the vault has no bypass.
 - Payment signatures bind the exact amount, vault, lease and action. For acceptance they also bind the exact terms hash. An invite signature binds a specific tenant address; treat the fragment key like a private invitation and never send it to the server.
+
+## Private evidence and limits
+
+- Only the authenticated landlord or tenant of the exact lease can view stored evidence. For a download, the server checks both the canonical manifest against the current vault commitment and the file's SHA-256. Pending uploads do not appear until a matching commitment is on-chain.
+- A positive hosted deduction must match the staged manifest and itemised total. The contract cannot authenticate the contents of a file or prove damage. Zero deductions, a plain counter, and deadline finalisation do not require evidence uploads.
+- Up to 3 JPEG, PNG, WebP or PDF files per record, 512 KiB each and 1 MiB total. Files are served as downloads, not executed or rendered inline. Storage and request limits are shared. The testnet service retains files for 90 days; keep a copy if you need them. The storage operator is trusted: access control is not end-to-end encryption or malware scanning. Do not upload identity documents or personally identifying material.
+- The original testnet replay did not upload files, and its older hashes cannot be filled in retroactively with files that would change their digest.

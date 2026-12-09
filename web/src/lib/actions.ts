@@ -9,6 +9,7 @@ import {
 import { privateKeyToAccount } from "viem/accounts";
 import { relayForward, relayPayment, waitForReceipt } from "./api";
 import { deployment, publicClient, readLease } from "./chain";
+import { checkPaymentReceipt } from "./payment-receipts";
 import { termsHash, type LeaseTerms } from "./terms";
 
 export type Signer = { address: Address; signTypedData(typedData: TypedDataDefinition): Promise<Hex> };
@@ -38,6 +39,8 @@ export async function acceptLease(leaseId: bigint, tenant: Address, inviteSignat
   ] });
   const result = await relayPayment(data);
   const receipt = await waitForReceipt(result.hash);
+  checkPaymentReceipt(receipt, deployment.vault.address, { kind: "accept", leaseId, tenant,
+    payout: lease.payout, amount: lease.rent, reserve: lease.reserveTarget });
   return { hash: receipt.transactionHash, label: "Lease accepted and funded", receipt };
 }
 
@@ -55,6 +58,8 @@ export async function payRent(leaseId: bigint, period: number, signer: Signer): 
   ] });
   const result = await relayPayment(data);
   const receipt = await waitForReceipt(result.hash);
+  checkPaymentReceipt(receipt, deployment.vault.address, { kind: "rent", leaseId, tenant: lease.tenant,
+    payout: lease.payout, period, amount: lease.rent });
   return { hash: receipt.transactionHash, label: "Rent paid", receipt };
 }
 
@@ -72,6 +77,7 @@ export async function topUpReserve(leaseId: bigint, amount: bigint, signer: Sign
   ] });
   const result = await relayPayment(data);
   const receipt = await waitForReceipt(result.hash);
+  checkPaymentReceipt(receipt, deployment.vault.address, { kind: "top-up", leaseId, tenant: signer.address, amount });
   return { hash: receipt.transactionHash, label: "Reserve topped up", receipt };
 }
 

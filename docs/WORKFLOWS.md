@@ -1,7 +1,11 @@
-# Core workflows
+# Core workflows in the shipped app
 
-Planned; no Rentave deployment exists yet. See [the spec](SPEC.md#7-end-to-end-journeys) for amounts, deadlines and actor permissions.
+Use [Aevum Testnet](https://rentave-app.vercel.app/app) with dedicated browser wallets and test tokens only. For an already verified full lifecycle, open [the recorded replay](https://rentave-app.vercel.app/demo) and start with **Play the recording**.
 
-1. A landlord proposes exact terms. A tenant verifies the terms and signs once for the first month and the reserve. Only the reserve stays in the vault.
-2. The tenant pays monthly. After grace, the landlord can claim one rent for an unsettled period from the reserve, then the tenant can top it up.
-3. At move-out, the landlord can propose deductions. The tenant can accept or counter; a counter pays out the uncontested amounts immediately. Defined deadlines resolve silence or a remaining dispute.
+1. **Landlord → New lease → Review.** Connect the landlord wallet, enter the property and exact tUSD8 rent, choose a one-to-three-period reserve and review the proposed agreement. Sign in for the private document, then sign the creation action. The initial invitation and QR include a private claim key; do not publish them. The same landlord browser can re-copy a backed-up unused invitation.
+2. **Tenant → invitation → Accept and fund.** Open the full link in a separate wallet profile. Compare the verified terms, rent and move-in total. A 0.10 tUSD8 rent with a 0.20 tUSD8 reserve needs 0.30 tUSD8. One authorisation pays the first rent directly to the landlord and holds only the reserve in the vault. The tenant needs tUSD8, not a personal gas balance for the relayed action.
+3. **Lease room → Pay rent or claim after grace.** Each period settles at most once. A normal payment and a reserve-backed claim are separate receipt types. A valid missed-rent claim opens the cure window; the tenant can top up the deficit. Use the period ribbon and activity receipts to show the distinction.
+4. **Move-out → deductions → response.** The landlord starts the clock and may record the checklist. Add any supporting files to the checklist, deduction proposal, or counter. **Shared move-out evidence** opens the matched records and downloads for signed-in parties; it does not decide whether damage occurred. A counter pays the agreed and undisputed amounts immediately and locks only the contested difference. The existing deadline routes resolve silence or the remaining dispute.
+5. **Closed lease → activity/receipts.** Verify the final vault balance for this lease. The tenant can create an expiring, revocable read-only rent record while the lease is active; this does not grant private evidence or agreement access. Cancelled entries are hidden from the dashboard by default and remain on-chain.
+
+Normal web leases have **30-day** rent periods. The two-minute periods in the recorded scenario were created by the evidence runner. Do not wait for those stages in a fresh web lease on camera. See [the submission checklist](SUBMISSION.md) for the recording and review gates.

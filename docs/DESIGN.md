@@ -1,11 +1,8 @@
 # Design system and redesign notes
 
-This document records the visual direction for Rentave: the reference study, the audit of the
-current UI, the Mobbin research status, and the design system that the redesign is built from.
-It sits beside `docs/SPEC.md` (§9 screens, §10 design rules) and `docs/DECISIONS.md`.
+This document preserves the original reference study and redesign decisions. Sections 2–7 are historical; the deployed build follows the later Ramp-inspired direction requested for Rentave.
 
-The goal is a calm, expensive-looking fintech product that reads like a tenancy agreement crossed
-with a bank statement — warm paper, ink, hairline rules, one deep-green accent, mono for money.
+**Current source of truth:** [`web/src/styles/tokens.css`](../web/src/styles/tokens.css), [`marketing.css`](../web/src/styles/marketing.css) and [`workspace.css`](../web/src/styles/workspace.css). The current product uses the supplied forest-and-gold mark, mineral-white surfaces, Instrument Sans, IBM Plex Mono for technical details, a left-hand desktop workspace, and responsive tabs on phones. The Lagos naira prices are illustrations; transactional screens use exact `tUSD8`. The replay is deliberately readable and read-only. See [SUBMISSION.md](SUBMISSION.md) for current verification and unresolved checks.
 
 ---
 

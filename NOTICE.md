@@ -10,6 +10,7 @@ Reused material is marked at the source: chain/token config, typed data, chunked
 | [forge-std](https://github.com/foundry-rs/forge-std/tree/3b20d60d14b343ee4f908cb8079495c07f5e8981) | MIT or Apache-2.0 | Scripts and tests |
 | [Next.js](https://github.com/vercel/next.js) | MIT | Web workspace |
 | [React and React DOM](https://github.com/facebook/react) | MIT | Web workspace |
+| [node-qrcode](https://github.com/soldair/node-qrcode) | MIT | Invitation QR code |
 | [viem](https://github.com/wevm/viem) | MIT | Shared chain helpers |
 | [tsx](https://github.com/privatenumber/tsx) | MIT | Local evidence runner and API tests |
 | [Zod](https://github.com/colinhacks/zod) | MIT | API input validation |
@@ -17,3 +18,5 @@ Reused material is marked at the source: chain/token config, typed data, chunked
 | [DefinitelyTyped type definitions](https://github.com/DefinitelyTyped/DefinitelyTyped) | MIT | Node and React development types |
 
 Solidity submodules retain their license files; npm packages carry their own licenses. See `pnpm licenses list` for transitive dependency notices.
+
+Redistributed font assets retain their SIL Open Font License notices: [Instrument Sans](web/public/fonts/ofl-instrument-sans.txt), [IBM Plex Mono](web/public/fonts/ofl-ibm-plex-mono.txt), and [Fraunces](web/public/fonts/ofl-fraunces.txt) (retained historical design asset). Reference-study screenshots are not part of the repository or shipping app.
