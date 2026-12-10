@@ -45,6 +45,19 @@ A year of rent upfront is a lot to ask of someone who’s trying to move in. But
 
 The reserve is a buffer, not insurance or guaranteed rent. You can check whether an evidence file has changed since it was recorded, but that doesn’t prove the damage happened. Private test evidence expires after 90 days; don’t upload real tenant data. Naira prices on the homepage are illustrations, not conversions or a way to pay in naira. See [Security and limits](docs/SECURITY.md).
 
+## What’s next
+
+The testnet build stops at a deliberate line: enough to prove the whole payment lifecycle, not enough to take real rent. This is the order we’d spend the next months in, and each step is additive — the deployed vault and the recorded lease keep working as they do today.
+
+1. **Independent audit, then mainnet.** Real rent waits for a review of the vault and forwarder. The contract surface is small and there is no admin, pause or upgrade path, which keeps that review small too.
+2. **A pilot with one landlord.** Five to ten tenancies, with the reserve multiple as the experiment: does a two-month buffer beat a year upfront for both sides? That answer shapes the product more than any code we could add.
+3. **Local currency.** tUSD8 is a dollar token and Lagos rent is not. A naira stablecoin, an on/off-ramp and a landlord payout partner, plus a local-currency line in the UI so nobody has to do the conversion in their head.
+4. **The rest of a tenancy.** Renewal, co-tenants and early termination are the first things a pilot asks for. Autopay and a scheduled keeper come next, so a lease no longer depends on someone remembering to press a button.
+5. **More wallets.** WalletConnect and a browser-created wallet, so a tenant without a wallet extension can still move in.
+6. **Evidence and disputes.** Malware scanning and encryption for move-out files, and a named arbiter for contested deductions, so a hash can become a finding both sides accept.
+
+The longer list — AI rent assistant, email reminders, per-jurisdiction lease templates, a rent-default insurance partner, post-quantum attestations and extra networks — sits behind those six. See [What’s next after submission](docs/SUBMISSION.md#whats-next-after-submission) for the reasoning and the pieces deliberately left out.
+
 ## Build and test
 
 <details>

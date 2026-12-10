@@ -6,6 +6,8 @@ Deadline: **Friday, 11 December 2026 at 08:00 UTC (09:00 Lagos)**. The product s
 
 [Submission readiness](docs/SUBMISSION.md) is the current source of truth. The deployed vault was not changed for evidence files. The older build log below records milestones, not the current state of the design, dependencies or hosting.
 
+**After submission:** the ordered plan is in [What's next after submission](docs/SUBMISSION.md#whats-next-after-submission), summarised in the [README](README.md#whats-next).
+
 ## Historical phase checklist
 
 - [x] **0 — Setup:** clone and credit the starter kit, pin the toolchain and dependencies, set up CI and run `make check` from a clean checkout.

@@ -41,3 +41,18 @@
 2. **Read-only proof:** `/app` → **Try demo**, then open the recorded receipts from either role. The [full replay](https://rentave-app.vercel.app/demo) includes all 11 real testnet transactions and separately labelled refusals that were simulated, not broadcast. The recorded totals were **0.35 tUSD8** to Chidi, **0.15 tUSD8** returned to Amaka, and **0.00** still held.
 3. **Optional rehearsed live move-in only:** two distinct wallets, signed-in landlord, funded tenant (at least **0.30 tUSD8** for the small sample). Do not include private invitation URLs, wallet recovery information, relayer details or tenant evidence files in public footage.
 4. **Final release check:** verify the active SHA and links in a fresh browser, check mobile and console, then hand the app, public repo, video and proof links to the owner. The owner controls the actual submission.
+
+## What's next after submission
+
+The build stops at the testnet lifecycle on purpose: the vault is proven end to end, and everything that needs real money, real law or real tenancies was left out rather than faked. The order below is what we would do next, and why that order.
+
+| Horizon | What ships | Why it comes here |
+| --- | --- | --- |
+| **Before real rent** | External review of `LeaseVault` and the forwarder, report published, audit findings closed, then a mainnet deployment at the same immutable shape (no admin, pause or upgrade). | Nothing should touch real rent unaudited. The small surface is the reason this is a matter of weeks, not quarters. |
+| **0–3 months** | A pilot with one Lagos landlord: 5–10 tenancies, the reserve multiple as the experiment, and the tenancy features a pilot asks for first — renewal, co-tenants, early termination. | The product bet is that a two-month reserve beats a year upfront for both sides. Only real leases can settle that, and the answers change the default, not just the copy. |
+| **3–6 months** | Local-currency stablecoin and an indicative naira line, an on/off-ramp, a landlord payout partner; WalletConnect and a browser-created wallet; a scheduled keeper plus autopay. | Removes the two remaining frictions for a normal tenant: holding a dollar token, and needing a wallet extension plus the discipline to press *pay* every month. |
+| **6–12 months** | Per-jurisdiction lease templates; malware scanning and encryption for move-out evidence; a named arbiter for contested deductions; a rent-default insurance partner; native post-quantum signing once Aevum supports it. | Each one turns an honest limitation in [SPEC §24](SPEC.md) into a feature. None is required for the lifecycle to work. |
+
+**Deliberately not built for the challenge**, and still on the list in `SPEC.md` §6, §17–18 and §24: AI rent assistant, browser-created wallets, mutable payout address, opt-in email reminders, fiat conversion, and extra networks. They were deferred to keep the first release small enough to test — not because they are hard to imagine.
+
+**What we would measure first** in the pilot, in order: the share of leases that reach a second period, how often a tenant tops the reserve back up after a claim, how many move-outs settle without a dispute, and how long a landlord waits for money compared with a year-upfront arrangement. Those four numbers decide whether the reserve model, the reserve multiple and the default windows are right.
