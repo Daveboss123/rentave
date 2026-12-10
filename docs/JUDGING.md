@@ -9,5 +9,5 @@ The point weights come from the original [blueprint](SPEC.md#222-judging-map-100
 | Technical quality and platform integration | 15 | Aevum tUSD8 settlement, fork tests and proof of gasless actions |
 | Real-world utility | 15 | Show what changes for both tenant and landlord, with explicit limits |
 | Safety, trust and controls | 15 | Tests for caps, payee lock, deadlines and conservation of funds |
-| Demo | 10 | [Live testnet app](https://rentave-app.vercel.app/app) for wallet actions; **Try demo** for a guided view of real recorded transactions. The separate final submission video is still pending. |
+| Demo | 10 | [Live testnet app](https://rentave-app.vercel.app/app) for wallet actions; **Try demo** for a guided view of real recorded transactions. The 95-second submission film is rendered from 1080p captures of those real transactions and is pending upload. |
 | Documentation | 10 | Reproducible setup, architecture, workflows, limitations, exact deployed source and an ordered post-submission roadmap |
