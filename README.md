@@ -26,7 +26,7 @@ A year of rent upfront is a lot to ask of someone who’s trying to move in. But
 
 ## How Rentave uses Aevum
 
-- **tUSD8 moves the money.** First rent, monthly payments, reserve top-ups and move-out settlements all use the test stablecoin on **Aevum Testnet (44005)**.
+- **tUSD8 moves the money.** First rent, monthly payments, reserve top-ups, and move-out settlements all use the test stablecoin on **Aevum Testnet (44005)**.
 - **The LeaseVault contract enforces the agreement.** It keeps the reserve separate from rent, tracks which periods are paid, and applies the agreed rules for missed payments and move-out.
 - **Wallet signatures replace personal gas payments.** Tenants sign an exact tUSD8 payment authorisation (**EIP-3009**). Supported lease actions, including creation and move-out, are signed and sent through the **ERC-2771** forwarder. Rentave’s relayer submits the transactions and pays the network fee in test tQDAY.
 - **Aevum RPC and Explorer provide the receipts.** Starter-kit helpers supply chain configuration and signing data. Rentave reads lease state and transaction events over HTTPS and links to the actual Explorer receipts. The contracts target Shanghai, and the relay sends legacy transactions.
@@ -47,16 +47,16 @@ The reserve is a buffer, not insurance or guaranteed rent. You can check whether
 
 ## What’s next
 
-The testnet build stops at a deliberate line: enough to prove the whole payment lifecycle, not enough to take real rent. This is the order we’d spend the next months in, and each step is additive — the deployed vault and the recorded lease keep working as they do today.
+The testnet build stops at a deliberate line: enough to prove the whole payment lifecycle, not enough to take real rent. This is the order we’d spend the next months in, and each step is additive, and the deployed vault and the recorded lease keep working as they do today.
 
-1. **Independent audit, then mainnet.** Real rent waits for a review of the vault and forwarder. The contract surface is small and there is no admin, pause or upgrade path, which keeps that review small too.
+1. **Independent audit, then mainnet.** Real rent waits for a review of the vault and forwarder. The contract surface is small, and there is no admin, pause, or upgrade path, which keeps that review small too.
 2. **A pilot with one landlord.** Five to ten tenancies, with the reserve multiple as the experiment: does a two-month buffer beat a year upfront for both sides? That answer shapes the product more than any code we could add.
 3. **Local currency.** tUSD8 is a dollar token and Lagos rent is not. A naira stablecoin, an on/off-ramp and a landlord payout partner, plus a local-currency line in the UI so nobody has to do the conversion in their head.
-4. **The rest of a tenancy.** Renewal, co-tenants and early termination are the first things a pilot asks for. Autopay and a scheduled keeper come next, so a lease no longer depends on someone remembering to press a button.
+4. **The rest of a tenancy.** Renewal, co-tenants, and early termination are the first things a pilot asks for. Autopay and a scheduled keeper come next, so a lease no longer depends on someone remembering to press a button.
 5. **More wallets.** WalletConnect and a browser-created wallet, so a tenant without a wallet extension can still move in.
 6. **Evidence and disputes.** Malware scanning and encryption for move-out files, and a named arbiter for contested deductions, so a hash can become a finding both sides accept.
 
-The longer list — AI rent assistant, email reminders, per-jurisdiction lease templates, a rent-default insurance partner, post-quantum attestations and extra networks — sits behind those six. See [What’s next after submission](docs/SUBMISSION.md#whats-next-after-submission) for the reasoning and the pieces deliberately left out.
+The longer list includes AI rent assistant, email reminders, per-jurisdiction lease templates, a rent-default insurance partner, post-quantum attestations, and extra networks and sits behind those six. See [What’s next after submission](docs/SUBMISSION.md#whats-next-after-submission) for the reasoning and the pieces deliberately left out.
 
 ## Build and test
 
